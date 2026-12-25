@@ -14,11 +14,11 @@
       },
       "oauth_client": [
         {
-          "client_id": "832637345105-5b6cupj8kcmlkgs7a6p91l70pi6s8pbe.apps.googleusercontent.com",
+          "client_id": "832637345105-6qhsiv32ls6cf1rquss01brstrquesb1.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
             "package_name": "com.easyearnpk.app",
-            "certificate_hash": "3d7f47d5e1f5b4938c8d8532279641dee376f1bc"
+            "certificate_hash": "374be5e68fedba306ad43e29115701ab9b6dfea5"
           }
         },
         {
