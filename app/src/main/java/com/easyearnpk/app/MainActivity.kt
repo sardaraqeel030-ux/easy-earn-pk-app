@@ -1,22 +1,31 @@
 package com.easyearnpk.app
-
 import android.app.Activity
 import android.os.Bundle
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.text.InputType
 import android.view.Gravity
 import android.view.View
 import android.widget.*
-import android.text.InputType
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.UserProfileChangeRequest
 
 class MainActivity : Activity() {
 
     private lateinit var auth: FirebaseAuth
-    private val navy = Color.rgb(8, 15, 38)
-    private val blue = Color.rgb(0, 170, 255)
-    private val green = Color.rgb(0, 230, 150)
+    private lateinit var root: LinearLayout
+    private lateinit var content: LinearLayout
+
+    private val navy = Color.rgb(7, 13, 32)
+    private val panel = Color.rgb(17, 29, 57)
+    private val blue = Color.rgb(0, 160, 255)
+    private val green = Color.rgb(0, 220, 145)
+    private val white = Color.WHITE
+    private val grey = Color.rgb(170, 185, 210)
+
+    private fun dp(v: Int): Int =
+        (v * resources.displayMetrics.density).toInt()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -29,170 +38,278 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun baseLayout(): LinearLayout {
-        val layout = LinearLayout(this)
-        layout.orientation = LinearLayout.VERTICAL
-        layout.gravity = Gravity.CENTER
-        layout.setPadding(26, 30, 26, 30)
-        layout.setBackgroundColor(navy)
-        return layout
+    private fun bg(color: Int, radius: Int = 18): GradientDrawable {
+        return GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = dp(radius).toFloat()
+            setStroke(dp(1), Color.rgb(37, 75, 115))
+        }
     }
 
-    private fun heading(parent: LinearLayout, title: String, subtitle: String) {
-        val titleView = TextView(this)
-        titleView.text = title
-        titleView.textSize = 30f
-        titleView.setTextColor(Color.WHITE)
-        titleView.typeface = Typeface.DEFAULT_BOLD
-        titleView.gravity = Gravity.CENTER
-        parent.addView(titleView)
-
-        val sub = TextView(this)
-        sub.text = subtitle
-        sub.textSize = 14f
-        sub.setTextColor(Color.LTGRAY)
-        sub.gravity = Gravity.CENTER
-        sub.setPadding(0, 8, 0, 28)
-        parent.addView(sub)
+    private fun text(
+        value: String,
+        size: Float,
+        color: Int = white,
+        bold: Boolean = false
+    ): TextView {
+        return TextView(this).apply {
+            text = value
+            textSize = size
+            setTextColor(color)
+            if (bold) typeface = Typeface.DEFAULT_BOLD
+        }
     }
 
-    private fun field(hintText: String, password: Boolean = false): EditText {
-        val edit = EditText(this)
-        edit.hint = hintText
-        edit.setHintTextColor(Color.LTGRAY)
-        edit.setTextColor(Color.WHITE)
-        edit.textSize = 16f
-        edit.setSingleLine(true)
-        edit.setPadding(18, 12, 18, 12)
-        edit.setBackgroundColor(Color.rgb(25, 38, 70))
+    private fun addSpace(parent: LinearLayout, height: Int) {
+        parent.addView(View(this), LinearLayout.LayoutParams(1, dp(height)))
+    }
 
-        if (password) {
-            edit.inputType =
+    private fun addText(
+        parent: LinearLayout,
+        value: String,
+        size: Float,
+        color: Int = white,
+        bold: Boolean = false
+    ): TextView {
+        val v = text(value, size, color, bold)
+        parent.addView(v)
+        return v
+    }
+
+    private fun button(
+        label: String,
+        color: Int = blue
+    ): TextView {
+        return TextView(this).apply {
+            text = label
+            textSize = 15f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(white)
+            gravity = Gravity.CENTER
+            background = bg(color, 14)
+            setPadding(dp(12), dp(15), dp(12), dp(15))
+        }
+    }
+
+    private fun addButton(
+        parent: LinearLayout,
+        label: String,
+        color: Int = blue,
+        action: () -> Unit
+    ) {
+        val b = button(label, color)
+        val p = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            dp(54)
+        )
+        p.setMargins(0, dp(7), 0, dp(7))
+        parent.addView(b, p)
+        b.setOnClickListener { action() }
+    }
+
+    private fun input(
+        hint: String,
+        password: Boolean = false
+    ): EditText {
+        return EditText(this).apply {
+            this.hint = hint
+            textSize = 15f
+            setTextColor(white)
+            setHintTextColor(grey)
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+            background = bg(panel, 13)
+            inputType = if (password) {
                 InputType.TYPE_CLASS_TEXT or
-                InputType.TYPE_TEXT_VARIATION_PASSWORD
-        } else {
-            edit.inputType = InputType.TYPE_CLASS_TEXT or
-                InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+                    InputType.TYPE_TEXT_VARIATION_PASSWORD
+            } else {
+                InputType.TYPE_CLASS_TEXT or
+                    InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+            }
+            val p = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(55)
+            )
+            p.setMargins(0, dp(7), 0, dp(7))
+            layoutParams = p
+        }
+    }
+
+    private fun notify(message: String) {
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+    }
+
+    private fun startPage(): LinearLayout {
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(22), dp(24), dp(22), dp(24))
+            setBackgroundColor(navy)
         }
 
-        val params = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, 58
-        )
-        params.setMargins(0, 8, 0, 8)
-        edit.layoutParams = params
-        return edit
+        val scroll = ScrollView(this)
+        scroll.addView(page)
+        setContentView(scroll)
+        return page
     }
 
-    private fun actionButton(text: String, color: Int): TextView {
-        val button = TextView(this)
-        button.text = text
-        button.textSize = 16f
-        button.typeface = Typeface.DEFAULT_BOLD
-        button.setTextColor(Color.WHITE)
-        button.gravity = Gravity.CENTER
-        button.setPadding(16, 15, 16, 15)
-        button.setBackgroundColor(color)
+    private fun brand(parent: LinearLayout, subtitle: String) {
+        val logo = text("EASY EARN PK", 27f, blue, true)
+        logo.gravity = Gravity.CENTER
+        parent.addView(logo)
 
-        val params = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, 55
-        )
-        params.setMargins(0, 10, 0, 10)
-        button.layoutParams = params
-        return button
-    }
-
-    private fun message(text: String) {
-        Toast.makeText(this, text, Toast.LENGTH_LONG).show()
+        val sub = text(subtitle, 13f, grey)
+        sub.gravity = Gravity.CENTER
+        parent.addView(sub)
+        addSpace(parent, 24)
     }
 
     private fun showLogin() {
-        val page = baseLayout()
-        heading(page, "Easy Earn PK", "Welcome back! Login to continue.")
+        val page = startPage()
+        brand(page, "Your journey to opportunities starts here")
 
-        val email = field("Email address")
-        val password = field("Password", true)
+        val heading = addText(page, "Welcome Back", 25f, white, true)
+        heading.gravity = Gravity.CENTER
+        addSpace(page, 7)
+
+        val desc = addText(
+            page, "Login to access your account", 14f, grey
+        )
+        desc.gravity = Gravity.CENTER
+        addSpace(page, 24)
+
+        val email = input("Email address")
+        val password = input("Password", true)
 
         page.addView(email)
         page.addView(password)
 
-        val login = actionButton("LOGIN", blue)
-        page.addView(login)
+        val showPassword = CheckBox(this).apply {
+            text = "Show password"
+            setTextColor(grey)
+            buttonTintList = android.content.res.ColorStateList.valueOf(blue)
+        }
+        page.addView(showPassword)
 
-        val signup = actionButton("CREATE ACCOUNT", green)
-        page.addView(signup)
+        showPassword.setOnCheckedChangeListener { _, checked ->
+            val pos = password.selectionStart
+            password.inputType = if (checked) {
+                InputType.TYPE_CLASS_TEXT or
+                    InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+            } else {
+                InputType.TYPE_CLASS_TEXT or
+                    InputType.TYPE_TEXT_VARIATION_PASSWORD
+            }
+            password.setSelection(
+                pos.coerceIn(0, password.text.length)
+            )
+        }
 
-        val forgot = TextView(this)
-        forgot.text = "Forgot Password?"
-        forgot.textSize = 15f
-        forgot.setTextColor(blue)
-        forgot.gravity = Gravity.CENTER
-        forgot.setPadding(15, 18, 15, 18)
+        val forgot = text("Forgot Password?", 14f, blue, true)
+        forgot.gravity = Gravity.END
+        forgot.setPadding(0, dp(12), 0, dp(12))
         page.addView(forgot)
 
-        login.setOnClickListener {
+        addButton(page, "LOGIN TO ACCOUNT") {
             val e = email.text.toString().trim()
             val p = password.text.toString()
 
             if (e.isEmpty() || p.isEmpty()) {
-                message("Please enter email and password")
-                return@setOnClickListener
+                notify("Please enter your email and password")
+                return@addButton
             }
 
-            login.isEnabled = false
             auth.signInWithEmailAndPassword(e, p)
                 .addOnCompleteListener { task ->
-                    login.isEnabled = true
                     if (task.isSuccessful) {
                         showDashboard()
                     } else {
-                        message(task.exception?.localizedMessage ?: "Login failed")
+                        notify(
+                            task.exception?.localizedMessage ?: "Login failed"
+                        )
                     }
                 }
         }
 
-        signup.setOnClickListener { showSignup() }
-        forgot.setOnClickListener { showForgotPassword() }
+        forgot.setOnClickListener { showForgot() }
 
-        setContentView(page)
+        addSpace(page, 12)
+        val newAccount = text(
+            "Don't have an account?  CREATE ACCOUNT",
+            14f, green, true
+        )
+        newAccount.gravity = Gravity.CENTER
+        newAccount.setPadding(0, dp(18), 0, dp(18))
+        page.addView(newAccount)
+        newAccount.setOnClickListener { showSignup() }
+
+        addSpace(page, 25)
+        val footer = text("Secure account access", 12f, grey)
+        footer.gravity = Gravity.CENTER
+        page.addView(footer)
     }
 
     private fun showSignup() {
-        val page = baseLayout()
-        heading(page, "Create Account", "Join Easy Earn PK today")
+        val page = startPage()
+        brand(page, "Create your Easy Earn PK account")
 
-        val name = field("Full name")
+        addText(page, "Create Account", 25f, white, true)
+        addSpace(page, 10)
+        addText(page, "Join us and explore new opportunities.", 14f, grey)
+        addSpace(page, 18)
+
+        val name = input("Full name")
         name.inputType = InputType.TYPE_CLASS_TEXT or
             InputType.TYPE_TEXT_VARIATION_PERSON_NAME
 
-        val email = field("Email address")
-        val password = field("Password (minimum 6 characters)", true)
+        val email = input("Email address")
+        val password = input("Create password", true)
+        val confirm = input("Confirm password", true)
 
         page.addView(name)
         page.addView(email)
         page.addView(password)
+        page.addView(confirm)
 
-        val create = actionButton("SIGN UP", blue)
-        page.addView(create)
+        val show = CheckBox(this).apply {
+            text = "Show passwords"
+            setTextColor(grey)
+        }
+        page.addView(show)
 
-        val back = actionButton("BACK TO LOGIN", green)
-        page.addView(back)
+        show.setOnCheckedChangeListener { _, checked ->
+            val type = if (checked) {
+                InputType.TYPE_CLASS_TEXT or
+                    InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+            } else {
+                InputType.TYPE_CLASS_TEXT or
+                    InputType.TYPE_TEXT_VARIATION_PASSWORD
+            }
+            password.inputType = type
+            confirm.inputType = type
+        }
 
-        create.setOnClickListener {
+        addSpace(page, 12)
+
+        addButton(page, "CREATE MY ACCOUNT") {
             val n = name.text.toString().trim()
             val e = email.text.toString().trim()
             val p = password.text.toString()
+            val c = confirm.text.toString()
 
-            if (n.isEmpty() || e.isEmpty() || p.isEmpty()) {
-                message("Please fill all fields")
-                return@setOnClickListener
+            if (n.isEmpty() || e.isEmpty() || p.isEmpty() || c.isEmpty()) {
+                notify("Please complete all fields")
+                return@addButton
             }
 
             if (p.length < 6) {
-                message("Password must be at least 6 characters")
-                return@setOnClickListener
+                notify("Password must be at least 6 characters")
+                return@addButton
             }
 
-            create.isEnabled = false
+            if (p != c) {
+                notify("Passwords do not match")
+                return@addButton
+            }
+
             auth.createUserWithEmailAndPassword(e, p)
                 .addOnCompleteListener { task ->
                     if (task.isSuccessful) {
@@ -205,88 +322,293 @@ class MainActivity : Activity() {
                                 showDashboard()
                             } ?: showDashboard()
                     } else {
-                        create.isEnabled = true
-                        message(task.exception?.localizedMessage ?: "Signup failed")
+                        notify(
+                            task.exception?.localizedMessage ?: "Signup failed"
+                        )
                     }
                 }
         }
 
+        addSpace(page, 15)
+        val back = text("Already have an account? LOGIN", 14f, green, true)
+        back.gravity = Gravity.CENTER
+        page.addView(back)
+        back.setPadding(0, dp(18), 0, dp(18))
         back.setOnClickListener { showLogin() }
-        setContentView(page)
     }
 
-    private fun showForgotPassword() {
-        val page = baseLayout()
-        heading(page, "Reset Password", "Enter your registered email")
+    private fun showForgot() {
+        val page = startPage()
+        brand(page, "Recover your account")
 
-        val email = field("Email address")
+        addText(page, "Reset Password", 25f, white, true)
+        addSpace(page, 12)
+        addText(page, "Enter your registered email address.", 14f, grey)
+        addSpace(page, 15)
+
+        val email = input("Email address")
         page.addView(email)
 
-        val send = actionButton("SEND RESET EMAIL", blue)
-        page.addView(send)
-
-        val back = actionButton("BACK TO LOGIN", green)
-        page.addView(back)
-
-        send.setOnClickListener {
+        addButton(page, "SEND RESET EMAIL") {
             val e = email.text.toString().trim()
-
             if (e.isEmpty()) {
-                message("Please enter your email")
-                return@setOnClickListener
+                notify("Enter your email address")
+                return@addButton
             }
 
             auth.sendPasswordResetEmail(e)
                 .addOnCompleteListener { task ->
                     if (task.isSuccessful) {
-                        message("Password reset email sent")
+                        notify("Password reset email sent")
                         showLogin()
                     } else {
-                        message(task.exception?.localizedMessage ?: "Could not send email")
+                        notify(
+                            task.exception?.localizedMessage ?: "Request failed"
+                        )
                     }
                 }
         }
 
-        back.setOnClickListener { showLogin() }
-        setContentView(page)
+        addButton(page, "BACK TO LOGIN", green) {
+            showLogin()
+        }
     }
 
     private fun showDashboard() {
-        val page = baseLayout()
-        heading(page, "Easy Earn PK", "Your earning journey starts here")
+        root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(navy)
+        }
 
-        val welcome = TextView(this)
-        welcome.text = "Welcome, ${auth.currentUser?.displayName ?: "Member"}"
-        welcome.textSize = 20f
-        welcome.typeface = Typeface.DEFAULT_BOLD
-        welcome.setTextColor(Color.WHITE)
-        welcome.gravity = Gravity.CENTER
-        page.addView(welcome)
+        val scroll = ScrollView(this)
+        content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(22), dp(20), dp(25))
+        }
+        scroll.addView(content)
 
-        val balance = TextView(this)
-        balance.text = "WALLET BALANCE\nRs. 0.00"
-        balance.textSize = 23f
-        balance.typeface = Typeface.DEFAULT_BOLD
-        balance.setTextColor(green)
-        balance.gravity = Gravity.CENTER
-        balance.setPadding(20, 35, 20, 35)
-        page.addView(balance)
+        root.addView(
+            scroll,
+            LinearLayout.LayoutParams( 
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
+            )
+        )
 
-        val info = TextView(this)
-        info.text = "Dashboard\n\nTasks  •  Offers  •  Referrals\n\nComing Soon"
-        info.textSize = 17f
-        info.setTextColor(Color.WHITE)
-        info.gravity = Gravity.CENTER
-        page.addView(info)
+        val nav = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(5), dp(10), dp(5), dp(10))
+            setBackgroundColor(panel)
+        }
 
-        val logout = actionButton("LOG OUT", blue)
-        page.addView(logout)
+        root.addView(
+            nav,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(65)
+            )
+        )
 
-        logout.setOnClickListener {
+        setContentView(root)
+
+        navItem(nav, "Home") { dashboardHome() }
+        navItem(nav, "Tasks") { comingSoon("Tasks") }
+        navItem(nav, "Wallet") { comingSoon("Wallet") }
+        navItem(nav, "Profile") { showProfile() }
+
+        dashboardHome()
+    }
+
+    private fun navItem(
+        parent: LinearLayout,
+        label: String,
+        action: () -> Unit
+    ) {
+        val item = TextView(this).apply {
+            text = label
+            textSize = 12f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(white)
+            gravity = Gravity.CENTER
+            setPadding(dp(5), dp(8), dp(5), dp(8))
+        }
+        parent.addView(
+            item,
+            LinearLayout.LayoutParams(0, dp(45), 1f)
+        )
+        item.setOnClickListener { action() }
+    }
+
+    private fun card(
+        parent: LinearLayout,
+        title: String,
+        subtitle: String,
+        color: Int = blue,
+        action: (() -> Unit)? = null
+    ) {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(17), dp(16), dp(17), dp(16))
+            background = bg(panel, 17)
+        }
+
+        val t = text(title, 18f, color, true)
+        box.addView(t)
+
+        val s = text(subtitle, 13f, grey)
+        s.setPadding(0, dp(7), 0, 0)
+        box.addView(s)
+
+        val p = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        p.setMargins(0, dp(7), 0, dp(7))
+        parent.addView(box, p)
+
+        if (action != null) {
+            box.setOnClickListener { action() }
+        }
+    }
+
+    private fun dashboardHome() {
+        content.removeAllViews()
+
+        val name = auth.currentUser?.displayName ?: "Member"
+
+        addText(content, "EASY EARN PK", 23f, blue, true)
+        addSpace(content, 5)
+        addText(content, "Welcome back, $name", 17f, white, true)
+        addSpace(content, 20)
+
+        val wallet = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(22), dp(20), dp(22))
+            background = bg(Color.rgb(12, 47, 79), 20)
+        }
+
+        wallet.addView(text("TOTAL WALLET BALANCE", 13f, grey, true))
+        addSpace(wallet, 12)
+        wallet.addView(text("Rs. 0.00", 31f, green, true))
+        addSpace(wallet, 8)
+        wallet.addView(text("Your balance will appear here.", 12f, grey))
+
+        val wp = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        wp.setMargins(0, 0, 0, dp(16))
+        content.addView(wallet, wp)
+
+        addText(content, "Quick Access", 20f, white, true)
+        addSpace(content, 8)
+
+        card(content, "Tasks", "Explore available earning tasks", blue) {
+            comingSoon("Tasks")
+        }
+        card(content, "Offers", "Discover opportunities and offers", green) {
+            comingSoon("Offers")
+        }
+        card(content, "Referrals", "Invite friends — coming soon", blue) {
+            comingSoon("Referrals")
+        }
+        card(content, "Wallet", "Your wallet and transactions", green) {
+            comingSoon("Wallet")
+        }
+
+        addSpace(content, 12)
+        addText(content, "Account Status", 18f, white, true)
+        addSpace(content, 5)
+        addText(content, "Your account is connected.", 13f, grey)
+    }
+
+    private fun comingSoon(section: String) {
+        content.removeAllViews()
+        addText(content, section, 25f, blue, true)
+        addSpace(content, 15)
+
+        card(
+            content,
+            "$section Coming Soon",
+            "This section will be available in a future update.",
+            green
+        )
+
+        addSpace(content, 12)
+        addButton(content, "BACK TO DASHBOARD") {
+            dashboardHome()
+        }
+    }
+
+    private fun showProfile() {
+        content.removeAllViews()
+
+        addText(content, "My Profile", 25f, blue, true)
+        addSpace(content, 18)
+
+        card(
+            content,
+            auth.currentUser?.displayName ?: "Member",
+            auth.currentUser?.email ?: "No email",
+            green
+        )
+
+        addSpace(content, 15)
+
+        card(
+            content,
+            "Settings",
+            "Account settings and preferences",
+            blue
+        )
+
+        addButton(content, "RESET PASSWORD") {
+            val email = auth.currentUser?.email
+            if (email == null) {
+                notify("Email address not found")
+            } else {
+                auth.sendPasswordResetEmail(email)
+                    .addOnCompleteListener { task ->
+                        if (task.isSuccessful) {
+                            notify("Password reset email sent")
+                        } else {
+                            notify("Could not send reset email")
+                        }
+                    }
+            }
+        }
+
+        addButton(content, "ABOUT APP", green) {
+            showAbout()
+        }
+
+        addButton(content, "LOG OUT") {
             auth.signOut()
             showLogin()
         }
+    }
 
-        setContentView(page)
+    private fun showAbout() {
+        content.removeAllViews()
+
+        addText(content, "About Easy Earn PK", 24f, blue, true)
+        addSpace(content, 15)
+
+        card(
+            content,
+            "Easy Earn PK",
+            "A platform designed to bring opportunities and useful features together.",
+            green
+        )
+
+        card(
+            content,
+            "Developed by",
+            "Kinetix Digital",
+            blue
+        )
+
+        addButton(content, "BACK TO PROFILE") {
+            showProfile()
+        }
     }
 }
