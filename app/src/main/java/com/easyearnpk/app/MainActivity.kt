@@ -7,7 +7,6 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
-import android.view.View
 import android.widget.*
 
 class MainActivity : Activity() {
@@ -16,37 +15,38 @@ class MainActivity : Activity() {
     private val card = Color.rgb(10, 28, 49)
     private val blue = Color.rgb(0, 190, 255)
     private val green = Color.rgb(32, 232, 121)
+
     private lateinit var root: LinearLayout
     private lateinit var content: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
         window.statusBarColor = bg
         window.navigationBarColor = bg
-        window.decorView.systemUiVisibility = 0
 
-        root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(bg)
-        }
+        root = LinearLayout(this)
+        root.orientation = LinearLayout.VERTICAL
+        root.setBackgroundColor(bg)
 
-        content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(20, 18, 20, 24)
-        }
+        content = LinearLayout(this)
+        content.orientation = LinearLayout.VERTICAL
+        content.setPadding(20, 20, 20, 25)
 
         val scroll = ScrollView(this)
         scroll.addView(content)
+
         root.addView(scroll, LinearLayout.LayoutParams(
             -1, 0, 1f
         ))
 
         buildHome()
         buildBottomNav()
+
         setContentView(root)
     }
 
-    private fun text(
+    private fun makeText(
         value: String,
         size: Float,
         color: Int,
@@ -60,223 +60,269 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun rounded(
+    private fun makeCard(
         color: Int,
-        stroke: Int = Color.TRANSPARENT,
-        radius: Float = 22f
+        border: Int = Color.TRANSPARENT
     ): GradientDrawable {
         return GradientDrawable().apply {
             setColor(color)
-            cornerRadius = radius
-            if (stroke != Color.TRANSPARENT) {
-                setStroke(1, stroke)
+            cornerRadius = 22f
+            if (border != Color.TRANSPARENT) {
+                setStroke(2, border)
             }
         }
     }
 
-    private fun section(title: String) {
-        val heading = text(title, 17f, Color.WHITE, true)
-        heading.setPadding(2, 20, 0, 12)
+    private fun addSection(title: String) {
+        val heading = makeText(title, 17f, Color.WHITE, true)
+        heading.setPadding(0, 22, 0, 12)
         content.addView(heading)
     }
 
     private fun buildHome() {
-        val top = LinearLayout(this).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            orientation = LinearLayout.HORIZONTAL
-        }
 
-        val brand = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-        brand.addView(text("EASY EARN PK", 21f, blue, true))
-        brand.addView(text("SMART REWARDS PLATFORM", 10f, green, true))
+        val header = LinearLayout(this)
+        header.orientation = LinearLayout.HORIZONTAL
+        header.gravity = Gravity.CENTER_VERTICAL
 
-        top.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
+        val brand = LinearLayout(this)
+        brand.orientation = LinearLayout.VERTICAL
 
-        val profile = TextView(this).apply {
-            text = "👤"
-            textSize = 23f
-            gravity = Gravity.CENTER
-            background = rounded(card, blue, 40f)
-            setPadding(13, 9, 13, 9)
-        }
-        top.addView(profile)
-        content.addView(top)
+        brand.addView(makeText(
+            "EASY EARN PK", 22f, blue, true
+        ))
 
-        val welcome = text("Welcome Back!", 25f, Color.WHITE, true)
+        brand.addView(makeText(
+            "SMART REWARDS PLATFORM", 10f, green, true
+        ))
+
+        header.addView(brand, LinearLayout.LayoutParams(
+            0, -2, 1f
+        ))
+
+        val profile = TextView(this)
+        profile.text = "👤"
+        profile.textSize = 22f
+        profile.gravity = Gravity.CENTER
+        profile.setPadding(14, 10, 14, 10)
+        profile.background = makeCard(card, blue)
+
+        header.addView(profile)
+        content.addView(header)
+
+        val welcome = makeText(
+            "Welcome Back!", 26f, Color.WHITE, true
+        )
         welcome.setPadding(0, 30, 0, 5)
         content.addView(welcome)
-        content.addView(text(
-            "Your journey towards smarter earning starts here.",
+
+        content.addView(makeText(
+            "Your earning journey starts here.",
             13f, Color.LTGRAY
         ))
 
-        section("YOUR WALLET")
+        addSection("YOUR WALLET")
 
-        val wallet = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(22, 22, 22, 22)
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                intArrayOf(
-                    Color.rgb(0, 85, 150),
-                    Color.rgb(0, 40, 90),
-                    Color.rgb(8, 27, 55)
-                )
-            ).apply {
-                cornerRadius = 26f
-                setStroke(2, blue)
-            }
+        val wallet = LinearLayout(this)
+        wallet.orientation = LinearLayout.VERTICAL
+        wallet.setPadding(22, 23, 22, 23)
+
+        wallet.background = GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            intArrayOf(
+                Color.rgb(0, 90, 160),
+                Color.rgb(0, 43, 92),
+                Color.rgb(8, 27, 55)
+            )
+        ).apply {
+            cornerRadius = 26f
+            setStroke(2, blue)
         }
 
-        wallet.addView(text("TOTAL BALANCE", 12f, Color.LTGRAY, true))
-        wallet.addView(text("Rs. 0.00", 34f, Color.WHITE, true).apply {
-            setPadding(0, 9, 0, 4)
-        })
-        wallet.addView(text(
+        wallet.addView(makeText(
+            "TOTAL BALANCE", 12f, Color.LTGRAY, true
+        ))
+
+        val balance = makeText(
+            "Rs. 0.00", 35f, Color.WHITE, true
+        )
+        balance.setPadding(0, 10, 0, 5)
+        wallet.addView(balance)
+
+        wallet.addView(makeText(
             "Your wallet will appear here.",
             12f, Color.WHITE
         ))
 
-        wallet.addView(text(
-            "WALLET FEATURES  •  COMING SOON",
+        wallet.addView(makeText(
+            "WALLET FEATURES • COMING SOON",
             10f, green, true
         ).apply {
             setPadding(0, 24, 0, 0)
         })
 
-        content.addView(wallet, LinearLayout.LayoutParams(-1, -2))
+        content.addView(wallet)
 
-        section("YOUR OVERVIEW")
+        addSection("YOUR OVERVIEW")
 
-        val stats = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-        }
-        stats.addView(statCard("0", "TASKS", blue),
-            LinearLayout.LayoutParams(0, -2, 1f))
-        val gap = View(this)
-        stats.addView(gap, LinearLayout.LayoutParams(12, 1))
-        stats.addView(statCard("0", "REFERRALS", green),
-            LinearLayout.LayoutParams(0, -2, 1f))
+        val stats = LinearLayout(this)
+        stats.orientation = LinearLayout.HORIZONTAL
+
+        stats.addView(makeStat(
+            "0", "TASKS", blue
+        ), LinearLayout.LayoutParams(0, -2, 1f))
+
+        stats.addView(makeStat(
+            "0", "REFERRALS", green
+        ), LinearLayout.LayoutParams(0, -2, 1f))
+
         content.addView(stats)
 
-        section("QUICK ACCESS")
-        content.addView(actionCard("🎯", "Earn Tasks",
-            "Discover earning opportunities"))
-        content.addView(actionCard("💳", "My Wallet",
-            "Balance and wallet details"))
-        content.addView(actionCard("👥", "Refer & Earn",
-            "Invite friends and earn rewards"))
-        content.addView(actionCard("📊", "History",
-            "View your activity"))
-        content.addView(actionCard("⚙", "My Profile",
-            "Manage your account"))
+        addSection("QUICK ACCESS")
 
-        val footer = text(
-            "EASY EARN PK  •  VERSION 1.0",
+        addAction("🎯", "Earn Tasks",
+            "Discover earning opportunities")
+
+        addAction("💳", "My Wallet",
+            "Balance and wallet details")
+
+        addAction("👥", "Refer & Earn",
+            "Invite friends and earn rewards")
+
+        addAction("📊", "History",
+            "View your activity")
+
+        addAction("⚙", "My Profile",
+            "Manage your account")
+
+        val footer = makeText(
+            "EASY EARN PK • VERSION 1.0",
             10f, Color.GRAY, true
         )
         footer.gravity = Gravity.CENTER
-        footer.setPadding(0, 28, 0, 10)
+        footer.setPadding(0, 30, 0, 10)
         content.addView(footer)
     }
 
-    private fun statCard(
+    private fun makeStat(
         number: String,
         label: String,
         accent: Int
     ): LinearLayout {
-        return LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(17, 18, 17, 18)
-            background = rounded(card, accent)
-            addView(text(number, 27f, accent, true))
-            addView(text(label, 11f, Color.LTGRAY, true))
-            addView(text("Coming Soon", 10f, Color.GRAY))
-        }
+
+        val box = LinearLayout(this)
+        box.orientation = LinearLayout.VERTICAL
+        box.setPadding(16, 18, 16, 18)
+        box.background = makeCard(card, accent)
+
+        box.addView(makeText(
+            number, 28f, accent, true
+        ))
+
+        box.addView(makeText(
+            label, 11f, Color.WHITE, true
+        ))
+
+        box.addView(makeText(
+            "Coming Soon", 10f, Color.GRAY
+        ))
+
+        return box
     }
 
-    private fun actionCard(
+    private fun addAction(
         emoji: String,
         title: String,
         subtitle: String
-    ): LinearLayout {
-        val item = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(16, 15, 16, 15)
-            background = rounded(card, Color.rgb(25, 62, 88))
-        }
+    ) {
 
-        val icon = TextView(this).apply {
-            text = emoji
-            textSize = 23f
-            gravity = Gravity.CENTER
-            setPadding(10, 8, 10, 8)
-            background = rounded(
-                Color.rgb(13, 48, 72), blue, 15f
-            )
-        }
+        val item = LinearLayout(this)
+        item.orientation = LinearLayout.HORIZONTAL
+        item.gravity = Gravity.CENTER_VERTICAL
+        item.setPadding(15, 15, 15, 15)
+        item.background = makeCard(
+            card, Color.rgb(25, 62, 88)
+        )
+
+        val icon = TextView(this)
+        icon.text = emoji
+        icon.textSize = 22f
+        icon.gravity = Gravity.CENTER
+        icon.setPadding(10, 8, 10, 8)
+        icon.background = makeCard(
+            Color.rgb(13, 48, 72), blue
+        )
 
         item.addView(icon)
-        val details = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(13, 0, 4, 0)
-        }
-        details.addView(text(title, 15f, Color.WHITE, true))
-        details.addView(text(subtitle, 11f, Color.LTGRAY))
-        item.addView(details, LinearLayout.LayoutParams(0, -2, 1f))
 
-        val soon = TextView(this).apply {
-            text = "SOON"
-            textSize = 9f
-            setTextColor(green)
-            setTypeface(null, Typeface.BOLD)
-            setPadding(9, 6, 9, 6)
-            background = rounded(
-                Color.rgb(12, 54, 47), green, 30f
-            )
-        }
+        val details = LinearLayout(this)
+        details.orientation = LinearLayout.VERTICAL
+        details.setPadding(12, 0, 5, 0)
+
+        details.addView(makeText(
+            title, 15f, Color.WHITE, true
+        ))
+
+        details.addView(makeText(
+            subtitle, 11f, Color.LTGRAY
+        ))
+
+        item.addView(details, LinearLayout.LayoutParams(
+            0, -2, 1f
+        ))
+
+        val soon = TextView(this)
+        soon.text = "SOON"
+        soon.textSize = 9f
+        soon.setTextColor(green)
+        soon.setTypeface(null, Typeface.BOLD)
+        soon.setPadding(9, 6, 9, 6)
+        soon.background = makeCard(
+            Color.rgb(12, 54, 47), green
+        )
+
         item.addView(soon)
 
         val params = LinearLayout.LayoutParams(-1, -2)
         params.bottomMargin = 11
         content.addView(item, params)
-        return item
     }
 
     private fun buildBottomNav() {
-        val nav = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            setPadding(8, 10, 8, 10)
-            setBackgroundColor(Color.rgb(8, 23, 41))
-        }
 
-        val items = listOf(
+        val nav = LinearLayout(this)
+        nav.orientation = LinearLayout.HORIZONTAL
+        nav.gravity = Gravity.CENTER
+        nav.setPadding(8, 12, 8, 12)
+        nav.setBackgroundColor(Color.rgb(8, 23, 41))
+
+        val names = listOf(
             "⌂\nHOME",
             "◎\nEARN",
             "♙\nPROFILE"
         )
 
-        items.forEachIndexed { index, label ->
-            val item = TextView(this).apply {
-                text = label
-                textSize = 11f
-                gravity = Gravity.CENTER
-                setTypeface(null, Typeface.BOLD)
-                setTextColor(if (index == 0) blue else Color.GRAY)
-                setPadding(8, 5, 8, 5)
-                setOnClickListener {
-                    Toast.makeText(
-                        this@MainActivity,
-                        if (index == 0) "Home" else "Coming Soon",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
+        for (i in names.indices) {
+
+            val button = TextView(this)
+            button.text = names[i]
+            button.textSize = 11f
+            button.gravity = Gravity.CENTER
+            button.setTypeface(null, Typeface.BOLD)
+            button.setTextColor(
+                if (i == 0) blue else Color.GRAY
+            )
+
+            button.setOnClickListener {
+                Toast.makeText(
+                    this,
+                    if (i == 0) "Home" else "Coming Soon",
+                    Toast.LENGTH_SHORT
+                ).show()
             }
-            nav.addView(item, LinearLayout.LayoutParams(0, -2, 1f))
+
+            nav.addView(button,
+                LinearLayout.LayoutParams(0, -2, 1f))
         }
 
         root.addView(nav)
