@@ -27,6 +27,8 @@ class MainActivity : Activity() {
     private val white = Color.WHITE
     private val grey = Color.rgb(170, 185, 210)
 
+    private val supportEmail = "sardaraqeel030@gmail.com"
+
     private val privacyUrl =
         "https://sardaraqeel030-ux.github.io/easy-earn-pk-app/privacy-policy.html"
 
@@ -154,6 +156,26 @@ class MainActivity : Activity() {
             startActivity(intent)
         } catch (e: Exception) {
             notify("Unable to open page. Please try again.")
+        }
+    }
+
+    private fun openSupportEmail() {
+        try {
+            val subject = Uri.encode("Easy Earn PK Support")
+            val body = Uri.encode(
+                "Hello Easy Earn PK Support Team,\n\n" +
+                "Please help me with the following issue:\n\n"
+            )
+
+            val uri = Uri.parse(
+                "mailto:$supportEmail?subject=$subject&body=$body"
+            )
+
+            val intent = Intent(Intent.ACTION_SENDTO, uri)
+            startActivity(intent)
+
+        } catch (e: Exception) {
+            notify("No email app found on this device.")
         }
     }
 
@@ -571,6 +593,10 @@ class MainActivity : Activity() {
             comingSoon("Wallet")
         }
 
+        card(content, "Help & Support", "Get help with your account", blue) {
+            showHelpSupport()
+        }
+
         addSpace(content, 12)
         addText(content, "Account Status", 18f, white, true)
         addSpace(content, 5)
@@ -623,6 +649,10 @@ class MainActivity : Activity() {
             blue
         )
 
+        addButton(content, "HELP & SUPPORT", blue) {
+            showHelpSupport()
+        }
+
         addButton(content, "RESET PASSWORD") {
             val email = auth.currentUser?.email
 
@@ -652,6 +682,95 @@ class MainActivity : Activity() {
         addLegalLinks(content)
     }
 
+    private fun showHelpSupport() {
+        content.removeAllViews()
+
+        addText(content, "Help & Support", 25f, blue, true)
+        addSpace(content, 8)
+
+        addText(
+            content,
+            "We are here to help you with Easy Earn PK.",
+            14f,
+            grey
+        )
+
+        addSpace(content, 20)
+
+        card(
+            content,
+            "Contact Support",
+            "Send your question or report an issue to our support email.",
+            green
+        )
+
+        addText(content, "Support Email", 15f, white, true)
+        addSpace(content, 5)
+        addText(content, supportEmail, 14f, blue)
+
+        addButton(content, "CONTACT SUPPORT") {
+            openSupportEmail()
+        }
+
+        addSpace(content, 22)
+        addText(content, "Frequently Asked Questions", 20f, white, true)
+        addSpace(content, 10)
+
+        card(
+            content,
+            "1. How do I create an account?",
+            "Open the app, select Create Account, enter your name, email and password, then submit the form.",
+            blue
+        )
+
+        card(
+            content,
+            "2. I cannot log in. What should I do?",
+            "Check your email and password. If you forgot your password, use Forgot Password on the login screen.",
+            green
+        )
+
+        card(
+            content,
+            "3. How can I reset my password?",
+            "Use Forgot Password on the login screen or Reset Password in your Profile.",
+            blue
+        )
+
+        card(
+            content,
+            "4. Where are the earning tasks?",
+            "Tasks and offers are currently under development. They will appear here when they are ready.",
+            green
+        )
+
+        card(
+            content,
+            "5. Why is my wallet balance zero?",
+            "The wallet and reward features are not active yet. No earnings are being credited at this stage.",
+            blue
+        )
+
+        card(
+            content,
+            "6. How can I report a problem?",
+            "Tap Contact Support above to send an email describing your issue.",
+            green
+        )
+
+        addSpace(content, 15)
+
+        addButton(content, "BACK TO PROFILE") {
+            showProfile()
+        }
+
+        addButton(content, "BACK TO HOME", green) {
+            dashboardHome()
+        }
+
+        addLegalLinks(content)
+    }
+
     private fun showAbout() {
         content.removeAllViews()
 
@@ -671,6 +790,10 @@ class MainActivity : Activity() {
             "Kinetix Digital",
             blue
         )
+
+        addButton(content, "HELP & SUPPORT") {
+            showHelpSupport()
+        }
 
         addButton(content, "PRIVACY POLICY") {
             openWebPage(privacyUrl)
