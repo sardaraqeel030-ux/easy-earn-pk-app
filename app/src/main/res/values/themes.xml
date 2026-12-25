@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="Theme.EasyEarnPK" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/splash_navy</item>
+        <item name="android:statusBarColor">@color/splash_navy</item>
+        <item name="android:navigationBarColor">@color/splash_navy</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <style name="Theme.EasyEarnPK.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_navy</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher</item>
+        <item name="postSplashScreenTheme">@style/Theme.EasyEarnPK</item>
+    </style>
+
+</resources>
