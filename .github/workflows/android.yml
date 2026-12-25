@@ -1,5 +1,4 @@
 name: Build Easy Earn PK Android App
-
 on:
   push:
     branches: [ "main" ]
@@ -23,6 +22,9 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+
+      - name: Get SHA-1 and SHA-256
+        run: gradle :app:signingReport
 
       - name: Build Android APK
         run: gradle :app:assembleDebug
