@@ -7,12 +7,15 @@ import android.graphics.drawable.GradientDrawable
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
+import android.content.Intent
+import android.net.Uri
 import android.widget.*
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.UserProfileChangeRequest
 
 class MainActivity : Activity() {
+
     private lateinit var auth: FirebaseAuth
     private lateinit var root: LinearLayout
     private lateinit var content: LinearLayout
@@ -24,12 +27,19 @@ class MainActivity : Activity() {
     private val white = Color.WHITE
     private val grey = Color.rgb(170, 185, 210)
 
+    private val privacyUrl =
+        "https://sardaraqeel030-ux.github.io/easy-earn-pk-app/privacy-policy.html"
+
+    private val termsUrl =
+        "https://sardaraqeel030-ux.github.io/easy-earn-pk-app/terms-and-conditions.html"
+
     private fun dp(v: Int): Int =
         (v * resources.displayMetrics.density).toInt()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+
         auth = FirebaseAuth.getInstance()
 
         if (auth.currentUser != null) {
@@ -77,10 +87,7 @@ class MainActivity : Activity() {
         return v
     }
 
-    private fun button(
-        label: String,
-        color: Int = blue
-    ): TextView {
+    private fun button(label: String, color: Int = blue): TextView {
         return TextView(this).apply {
             text = label
             textSize = 15f
@@ -119,6 +126,7 @@ class MainActivity : Activity() {
             setHintTextColor(grey)
             setPadding(dp(16), dp(12), dp(16), dp(12))
             background = bg(panel, 13)
+
             inputType = if (password) {
                 InputType.TYPE_CLASS_TEXT or
                     InputType.TYPE_TEXT_VARIATION_PASSWORD
@@ -126,6 +134,7 @@ class MainActivity : Activity() {
                 InputType.TYPE_CLASS_TEXT or
                     InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
             }
+
             val p = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 dp(55)
@@ -137,6 +146,35 @@ class MainActivity : Activity() {
 
     private fun notify(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+    }
+
+    private fun openWebPage(url: String) {
+        try {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+            startActivity(intent)
+        } catch (e: Exception) {
+            notify("Unable to open page. Please try again.")
+        }
+    }
+
+    private fun addLegalLinks(parent: LinearLayout) {
+        addSpace(parent, 18)
+
+        val privacy = text("Privacy Policy", 14f, blue, true)
+        privacy.gravity = Gravity.CENTER
+        privacy.setPadding(0, dp(10), 0, dp(10))
+        parent.addView(privacy)
+        privacy.setOnClickListener {
+            openWebPage(privacyUrl)
+        }
+
+        val terms = text("Terms & Conditions", 14f, green, true)
+        terms.gravity = Gravity.CENTER
+        terms.setPadding(0, dp(10), 0, dp(10))
+        parent.addView(terms)
+        terms.setOnClickListener {
+            openWebPage(termsUrl)
+        }
     }
 
     private fun startPage(): LinearLayout {
@@ -186,7 +224,8 @@ class MainActivity : Activity() {
         val showPassword = CheckBox(this).apply {
             text = "Show password"
             setTextColor(grey)
-            buttonTintList = android.content.res.ColorStateList.valueOf(blue)
+            buttonTintList =
+                android.content.res.ColorStateList.valueOf(blue)
         }
         page.addView(showPassword)
 
@@ -233,6 +272,7 @@ class MainActivity : Activity() {
         forgot.setOnClickListener { showForgot() }
 
         addSpace(page, 12)
+
         val newAccount = text(
             "Don't have an account?  CREATE ACCOUNT",
             14f, green, true
@@ -246,6 +286,8 @@ class MainActivity : Activity() {
         val footer = text("Secure account access", 12f, grey)
         footer.gravity = Gravity.CENTER
         page.addView(footer)
+
+        addLegalLinks(page)
     }
 
     private fun showSignup() {
@@ -260,6 +302,7 @@ class MainActivity : Activity() {
         val name = input("Full name")
         name.inputType = InputType.TYPE_CLASS_TEXT or
             InputType.TYPE_TEXT_VARIATION_PERSON_NAME
+
         val email = input("Email address")
         val password = input("Create password", true)
         val confirm = input("Confirm password", true)
@@ -316,6 +359,7 @@ class MainActivity : Activity() {
                         val profile = UserProfileChangeRequest.Builder()
                             .setDisplayName(n)
                             .build()
+
                         auth.currentUser?.updateProfile(profile)
                             ?.addOnCompleteListener {
                                 showDashboard()
@@ -329,16 +373,20 @@ class MainActivity : Activity() {
         }
 
         addSpace(page, 15)
+
         val back = text("Already have an account? LOGIN", 14f, green, true)
         back.gravity = Gravity.CENTER
         page.addView(back)
         back.setPadding(0, dp(18), 0, dp(18))
         back.setOnClickListener { showLogin() }
+
+        addLegalLinks(page)
     }
 
     private fun showForgot() {
         val page = startPage()
         brand(page, "Recover your account")
+
         addText(page, "Reset Password", 25f, white, true)
         addSpace(page, 12)
         addText(page, "Enter your registered email address.", 14f, grey)
@@ -349,6 +397,7 @@ class MainActivity : Activity() {
 
         addButton(page, "SEND RESET EMAIL") {
             val e = email.text.toString().trim()
+
             if (e.isEmpty()) {
                 notify("Enter your email address")
                 return@addButton
@@ -370,6 +419,8 @@ class MainActivity : Activity() {
         addButton(page, "BACK TO LOGIN", green) {
             showLogin()
         }
+
+        addLegalLinks(page)
     }
 
     private fun showDashboard() {
@@ -379,10 +430,12 @@ class MainActivity : Activity() {
         }
 
         val scroll = ScrollView(this)
+
         content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(22), dp(20), dp(25))
         }
+
         scroll.addView(content)
 
         root.addView(
@@ -434,6 +487,7 @@ class MainActivity : Activity() {
             item,
             LinearLayout.LayoutParams(0, dp(45), 1f)
         )
+
         item.setOnClickListener { action() }
     }
 
@@ -471,6 +525,7 @@ class MainActivity : Activity() {
 
     private fun dashboardHome() {
         content.removeAllViews()
+
         val name = auth.currentUser?.displayName ?: "Member"
 
         addText(content, "EASY EARN PK", 23f, blue, true)
@@ -503,12 +558,15 @@ class MainActivity : Activity() {
         card(content, "Tasks", "Explore available earning tasks", blue) {
             comingSoon("Tasks")
         }
+
         card(content, "Offers", "Discover opportunities and offers", green) {
             comingSoon("Offers")
         }
+
         card(content, "Referrals", "Invite friends — coming soon", blue) {
             comingSoon("Referrals")
         }
+
         card(content, "Wallet", "Your wallet and transactions", green) {
             comingSoon("Wallet")
         }
@@ -517,10 +575,13 @@ class MainActivity : Activity() {
         addText(content, "Account Status", 18f, white, true)
         addSpace(content, 5)
         addText(content, "Your account is connected.", 13f, grey)
+
+        addLegalLinks(content)
     }
 
     private fun comingSoon(section: String) {
         content.removeAllViews()
+
         addText(content, section, 25f, blue, true)
         addSpace(content, 15)
 
@@ -532,9 +593,12 @@ class MainActivity : Activity() {
         )
 
         addSpace(content, 12)
+
         addButton(content, "BACK TO DASHBOARD") {
             dashboardHome()
         }
+
+        addLegalLinks(content)
     }
 
     private fun showProfile() {
@@ -561,6 +625,7 @@ class MainActivity : Activity() {
 
         addButton(content, "RESET PASSWORD") {
             val email = auth.currentUser?.email
+
             if (email == null) {
                 notify("Email address not found")
             } else {
@@ -583,6 +648,8 @@ class MainActivity : Activity() {
             auth.signOut()
             showLogin()
         }
+
+        addLegalLinks(content)
     }
 
     private fun showAbout() {
@@ -605,8 +672,18 @@ class MainActivity : Activity() {
             blue
         )
 
+        addButton(content, "PRIVACY POLICY") {
+            openWebPage(privacyUrl)
+        }
+
+        addButton(content, "TERMS & CONDITIONS", green) {
+            openWebPage(termsUrl)
+        }
+
         addButton(content, "BACK TO PROFILE") {
             showProfile()
         }
+
+        addLegalLinks(content)
     }
 }
