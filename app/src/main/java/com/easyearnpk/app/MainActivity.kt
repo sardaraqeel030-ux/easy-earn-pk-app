@@ -8,11 +8,11 @@ import android.text.InputType
 import android.view.Gravity
 import android.view.View
 import android.widget.*
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.UserProfileChangeRequest
 
 class MainActivity : Activity() {
-
     private lateinit var auth: FirebaseAuth
     private lateinit var root: LinearLayout
     private lateinit var content: LinearLayout
@@ -28,6 +28,7 @@ class MainActivity : Activity() {
         (v * resources.displayMetrics.density).toInt()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         auth = FirebaseAuth.getInstance()
 
@@ -259,7 +260,6 @@ class MainActivity : Activity() {
         val name = input("Full name")
         name.inputType = InputType.TYPE_CLASS_TEXT or
             InputType.TYPE_TEXT_VARIATION_PERSON_NAME
-
         val email = input("Email address")
         val password = input("Create password", true)
         val confirm = input("Confirm password", true)
@@ -316,7 +316,6 @@ class MainActivity : Activity() {
                         val profile = UserProfileChangeRequest.Builder()
                             .setDisplayName(n)
                             .build()
-
                         auth.currentUser?.updateProfile(profile)
                             ?.addOnCompleteListener {
                                 showDashboard()
@@ -340,7 +339,6 @@ class MainActivity : Activity() {
     private fun showForgot() {
         val page = startPage()
         brand(page, "Recover your account")
-
         addText(page, "Reset Password", 25f, white, true)
         addSpace(page, 12)
         addText(page, "Enter your registered email address.", 14f, grey)
@@ -389,7 +387,7 @@ class MainActivity : Activity() {
 
         root.addView(
             scroll,
-            LinearLayout.LayoutParams( 
+            LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
             )
         )
@@ -431,6 +429,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             setPadding(dp(5), dp(8), dp(5), dp(8))
         }
+
         parent.addView(
             item,
             LinearLayout.LayoutParams(0, dp(45), 1f)
@@ -472,7 +471,6 @@ class MainActivity : Activity() {
 
     private fun dashboardHome() {
         content.removeAllViews()
-
         val name = auth.currentUser?.displayName ?: "Member"
 
         addText(content, "EASY EARN PK", 23f, blue, true)
