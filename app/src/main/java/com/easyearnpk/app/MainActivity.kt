@@ -13,12 +13,21 @@ import android.widget.*
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.UserProfileChangeRequest
+import com.google.firebase.auth.GoogleAuthProvider
+import com.google.android.gms.auth.api.signin.GoogleSignIn
+import com.google.android.gms.auth.api.signin.GoogleSignInClient
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions
+import com.google.android.gms.common.api.ApiException
 
 class MainActivity : Activity() {
 
     private lateinit var auth: FirebaseAuth
+    private lateinit var googleSignInClient: GoogleSignInClient
+
     private lateinit var root: LinearLayout
     private lateinit var content: LinearLayout
+
+    private val RC_SIGN_IN = 9001
 
     private val navy = Color.rgb(7, 13, 32)
     private val panel = Color.rgb(17, 29, 57)
@@ -44,10 +53,78 @@ class MainActivity : Activity() {
 
         auth = FirebaseAuth.getInstance()
 
+        // Google Sign-In setup
+        val gso = GoogleSignInOptions.Builder(
+            GoogleSignInOptions.DEFAULT_SIGN_IN
+        )
+            .requestIdToken(getString(R.string.default_web_client_id))
+            .requestEmail()
+            .build()
+
+        googleSignInClient = GoogleSignIn.getClient(this, gso)
+
         if (auth.currentUser != null) {
             showDashboard()
         } else {
             showLogin()
+        }
+    }
+
+    private fun signInWithGoogle() {
+        val signInIntent = googleSignInClient.signInIntent
+        startActivityForResult(signInIntent, RC_SIGN_IN)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(
+        requestCode: Int,
+        resultCode: Int,
+        data: Intent?
+    ) {
+        super.onActivityResult(requestCode, resultCode, data)
+
+        if (requestCode == RC_SIGN_IN) {
+            try {
+                val task = GoogleSignIn.getSignedInAccountFromIntent(data)
+                val account = task.getResult(ApiException::class.java)
+
+                val idToken = account.idToken
+
+                if (idToken.isNullOrEmpty()) {
+                    notify("Google ID token missing. Please try again.")
+                    return
+                }
+
+                val credential = GoogleAuthProvider.getCredential(
+                    idToken,
+                    null
+                )
+
+                auth.signInWithCredential(credential)
+                    .addOnCompleteListener(this) { result ->
+
+                        if (result.isSuccessful) {
+                            notify("Google Sign-In successful!")
+                            showDashboard()
+                        } else {
+                            notify(
+                                result.exception?.localizedMessage
+                                    ?: "Google Sign-In failed"
+                            )
+                        }
+                    }
+
+            } catch (e: ApiException) {
+                if (e.statusCode == 12501) {
+                    notify("Google Sign-In cancelled")
+                } else {
+                    notify("Google Sign-In failed. Code: ${e.statusCode}")
+                }
+            } catch (e: Exception) {
+                notify(
+                    e.localizedMessage ?: "Unable to sign in with Google"
+                )
+            }
         }
     }
 
@@ -291,6 +368,11 @@ class MainActivity : Activity() {
                 }
         }
 
+        // Google Sign-In button
+        addButton(page, "CONTINUE WITH GOOGLE", Color.rgb(45, 65, 95)) {
+            signInWithGoogle()
+        }
+
         forgot.setOnClickListener { showForgot() }
 
         addSpace(page, 12)
@@ -392,6 +474,11 @@ class MainActivity : Activity() {
                         )
                     }
                 }
+        }
+
+        // Google Sign-In option on signup screen
+        addButton(page, "SIGN UP WITH GOOGLE", Color.rgb(45, 65, 95)) {
+            signInWithGoogle()
         }
 
         addSpace(page, 15)
@@ -675,8 +762,10 @@ class MainActivity : Activity() {
         }
 
         addButton(content, "LOG OUT") {
-            auth.signOut()
-            showLogin()
+            googleSignInClient.signOut().addOnCompleteListener {
+                auth.signOut()
+                showLogin()
+            }
         }
 
         addLegalLinks(content)
