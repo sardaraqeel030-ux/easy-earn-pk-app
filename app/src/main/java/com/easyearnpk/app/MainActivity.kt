@@ -1,6 +1,5 @@
 package com.easyearnpk.app
 import android.app.Activity
-import android.app.AlertDialog
 import android.os.Bundle
 import android.content.Intent
 import android.graphics.Canvas
@@ -56,9 +55,6 @@ class MainActivity : Activity() {
     private fun isAdmin(): Boolean =
         auth.currentUser?.uid == ADMIN_UID
 
-    private fun formatPkr(amount: Double): String =
-        "PKR " + String.format("%.2f", amount)
-
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
@@ -97,13 +93,7 @@ class MainActivity : Activity() {
         ref.get()
             .addOnSuccessListener { document ->
                 if (document.exists()) {
-                    val updates = mutableMapOf<String, Any>(
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
-                    if (!document.contains("balance")) {
-                        updates["balance"] = 0.0
-                    }
-                    ref.update(updates)
+                    ref.update("updatedAt", FieldValue.serverTimestamp())
                         .addOnSuccessListener { onSuccess() }
                         .addOnFailureListener {
                             notify(it.localizedMessage ?: "Profile update failed")
@@ -112,7 +102,6 @@ class MainActivity : Activity() {
                     val profile = hashMapOf(
                         "name" to name,
                         "email" to email,
-                        "balance" to 0.0,
                         "createdAt" to FieldValue.serverTimestamp(),
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
@@ -285,4 +274,538 @@ class MainActivity : Activity() {
     }
 
     private fun addLegalLinks(parent: LinearLayout) {
-        addSpace(parent,
+        addSpace(parent, 14)
+        val privacy = text("Privacy Policy", 14f, blue, true).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(10), 0, dp(10))
+            setOnClickListener { openWebPage(privacyUrl) }
+        }
+        parent.addView(privacy)
+
+        val terms = text("Terms & Conditions", 14f, green, true).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(10), 0, dp(10))
+            setOnClickListener { openWebPage(termsUrl) }
+        }
+        parent.addView(terms)
+    }
+
+    private fun startPage(): LinearLayout {
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(22), dp(24), dp(22), dp(24))
+            setBackgroundColor(navy)
+        }
+        val scroll = ScrollView(this)
+        scroll.addView(page)
+        setContentView(scroll)
+        return page
+    }
+
+    private fun brand(parent: LinearLayout, subtitle: String) {
+        val logo = text("EASY EARN PK", 27f, blue, true).apply {
+            gravity = Gravity.CENTER
+        }
+        parent.addView(logo)
+
+        val sub = text(subtitle, 13f, grey).apply {
+            gravity = Gravity.CENTER
+        }
+        parent.addView(sub)
+        addSpace(parent, 24)
+    }
+
+    private fun showLogin() {
+        val page = startPage()
+        brand(page, "Your journey starts here")
+
+        addText(page, "Welcome Back", 25f, white, true).gravity = Gravity.CENTER
+        addSpace(page, 12)
+
+        val email = input("Email address")
+        val password = input("Password", true)
+        page.addView(email)
+        page.addView(password)
+
+        val forgot = text("Forgot Password?", 14f, blue, true).apply {
+            gravity = Gravity.END
+            setPadding(0, dp(12), 0, dp(12))
+            setOnClickListener { showForgot() }
+        }
+        page.addView(forgot)
+
+        addButton(page, "LOGIN TO ACCOUNT") {
+            val e = email.text.toString().trim()
+            val p = password.text.toString()
+            if (e.isBlank() || p.isBlank()) {
+                notify("Please enter your email and password")
+                return@addButton
+            }
+            auth.signInWithEmailAndPassword(e, p)
+                .addOnCompleteListener { task ->
+                    if (task.isSuccessful) saveUserProfile { showDashboard() }
+                    else notify(task.exception?.localizedMessage ?: "Login failed")
+                }
+        }
+
+        addButton(page, "CONTINUE WITH GOOGLE", Color.rgb(45, 65, 95)) {
+            signInWithGoogle()
+        }
+
+        val signup = text("Don't have an account?  CREATE ACCOUNT", 14f, green, true).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(18), 0, dp(18))
+            setOnClickListener { showSignup() }
+        }
+        page.addView(signup)
+        addLegalLinks(page)
+    }
+
+    private fun showSignup() {
+        val page = startPage()
+        brand(page, "Create your Easy Earn PK account")
+        addText(page, "Create Account", 25f, white, true)
+        addSpace(page, 12)
+
+        val name = input("Full name").apply {
+            inputType = InputType.TYPE_CLASS_TEXT or
+                InputType.TYPE_TEXT_VARIATION_PERSON_NAME
+        }
+        val email = input("Email address")
+        val password = input("Create password", true)
+        val confirm = input("Confirm password", true)
+
+        page.addView(name)
+        page.addView(email)
+        page.addView(password)
+        page.addView(confirm)
+
+        addButton(page, "CREATE MY ACCOUNT") {
+            val n = name.text.toString().trim()
+            val e = email.text.toString().trim()
+            val p = password.text.toString()
+            val c = confirm.text.toString()
+
+            if (n.isBlank() || e.isBlank() || p.isBlank() || c.isBlank()) {
+                notify("Please complete all fields")
+                return@addButton
+            }
+            if (p.length < 6) {
+                notify("Password must be at least 6 characters")
+                return@addButton
+            }
+            if (p != c) {
+                notify("Passwords do not match")
+                return@addButton
+            }
+
+            auth.createUserWithEmailAndPassword(e, p)
+                .addOnCompleteListener { task ->
+                    if (task.isSuccessful) {
+                        val profile = UserProfileChangeRequest.Builder()
+                            .setDisplayName(n)
+                            .build()
+                        auth.currentUser?.updateProfile(profile)
+                            ?.addOnCompleteListener { updateTask ->
+                                if (updateTask.isSuccessful) {
+                                    saveUserProfile { showDashboard() }
+                                } else {
+                                    notify("Profile name update failed")
+                                }
+                            } ?: notify("User account not found")
+                    } else {
+                        notify(task.exception?.localizedMessage ?: "Signup failed")
+                    }
+                }
+        }
+
+        addButton(page, "SIGN UP WITH GOOGLE", Color.rgb(45, 65, 95)) {
+            signInWithGoogle()
+        }
+
+        val back = text("Already have an account? LOGIN", 14f, green, true).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(18), 0, dp(18))
+            setOnClickListener { showLogin() }
+        }
+        page.addView(back)
+        addLegalLinks(page)
+    }
+
+    private fun showForgot() {
+        val page = startPage()
+        brand(page, "Recover your account")
+        addText(page, "Reset Password", 25f, white, true)
+        addSpace(page, 12)
+
+        val email = input("Registered email address")
+        page.addView(email)
+
+        addButton(page, "SEND RESET EMAIL") {
+            val address = email.text.toString().trim()
+            if (address.isBlank()) {
+                notify("Enter your email address")
+                return@addButton
+            }
+            auth.sendPasswordResetEmail(address)
+                .addOnCompleteListener { task ->
+                    if (task.isSuccessful) {
+                        notify("Password reset email sent")
+                        showLogin()
+                    } else {
+                        notify(task.exception?.localizedMessage ?: "Request failed")
+                    }
+                }
+        }
+
+        addButton(page, "BACK TO LOGIN", green) { showLogin() }
+        addLegalLinks(page)
+    }
+
+    private fun showDashboard() {
+        root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(navy)
+        }
+
+        val scroll = ScrollView(this)
+        content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(22), dp(20), dp(25))
+        }
+        scroll.addView(content)
+        root.addView(
+            scroll,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
+            )
+        )
+
+        val nav = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(5), dp(10), dp(5), dp(10))
+            setBackgroundColor(panel)
+        }
+        root.addView(
+            nav,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(65)
+            )
+        )
+        setContentView(root)
+
+        navItem(nav, "Home") { dashboardHome() }
+        navItem(nav, "Tasks") { no task yet("Tasks") }
+        navItem(nav, "Wallet") { showWallet() }
+        navItem(nav, "Profile") { showProfile() }
+
+        dashboardHome()
+    }
+
+    private inner class NavIconView(
+        private val iconType: String
+    ) : View(this@MainActivity) {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = blue
+            style = Paint.Style.STROKE
+            strokeWidth = 2f
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            val save = canvas.save()
+            val scale = minOf(width.toFloat() / dp(24), height.toFloat() / dp(24))
+            canvas.translate(
+                (width - dp(24) * scale) / 2f,
+                (height - dp(24) * scale) / 2f
+            )
+            canvas.scale(scale, scale)
+            when (iconType) {
+                "Home" -> drawHome(canvas)
+                "Tasks" -> drawTasks(canvas)
+                "Wallet" -> drawWallet(canvas)
+                "Profile" -> drawProfile(canvas)
+            }
+            canvas.restoreToCount(save)
+        }
+
+        private fun drawHome(canvas: Canvas) {
+            val path = Path().apply {
+                moveTo(3f, 11f)
+                lineTo(12f, 3f)
+                lineTo(21f, 11f)
+                moveTo(5.5f, 9.5f)
+                lineTo(5.5f, 21f)
+                lineTo(18.5f, 21f)
+                lineTo(18.5f, 9.5f)
+            }
+            canvas.drawPath(path, paint)
+            canvas.drawRect(RectF(10f, 14f, 14f, 21f), paint)
+        }
+
+        private fun drawTasks(canvas: Canvas) {
+            canvas.drawRoundRect(RectF(5f, 2.5f, 19f, 21.5f), 2f, 2f, paint)
+            canvas.drawLine(9f, 8f, 15f, 8f, paint)
+            canvas.drawLine(9f, 12f, 16f, 12f, paint)
+            canvas.drawLine(9f, 16f, 15f, 16f, paint)
+        }
+
+        private fun drawWallet(canvas: Canvas) {
+            canvas.drawRoundRect(RectF(2.5f, 5f, 21.5f, 20.5f), 3f, 3f, paint)
+            canvas.drawLine(3f, 8f, 20f, 8f, paint)
+            canvas.drawRoundRect(RectF(14f, 11f, 21.5f, 16f), 1.5f, 1.5f, paint)
+            canvas.drawCircle(17f, 13.5f, 0.8f, paint)
+        }
+
+        private fun drawProfile(canvas: Canvas) {
+            canvas.drawCircle(12f, 7.5f, 4f, paint)
+            canvas.drawRoundRect(RectF(4f, 14f, 20f, 22f), 7f, 7f, paint)
+        }
+    }
+
+    private fun navItem(parent: LinearLayout, label: String, action: () -> Unit) {
+        val item = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            isClickable = true
+            isFocusable = true
+        }
+        item.addView(NavIconView(label), LinearLayout.LayoutParams(dp(24), dp(24)))
+        val title = text(label, 11f, blue, true).apply { gravity = Gravity.CENTER }
+        item.addView(title)
+        parent.addView(item, LinearLayout.LayoutParams(0, dp(48), 1f))
+        item.setOnClickListener { action() }
+    }
+
+    private fun card(
+        parent: LinearLayout,
+        heading: String,
+        description: String,
+        accent: Int = neon blue
+    ) {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(15), dp(16), dp(15))
+            background = bg(panel, 16)
+        }
+        addText(box, heading, 16f, accent, true)
+        addSpace(box, 7)
+        addText(box, description, 13f, grey)
+        val params = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        params.setMargins(0, dp(6), 0, dp(6))
+        parent.addView(box, params)
+    }
+
+    private fun dashboardHome() {
+        content.removeAllViews()
+        val user = auth.currentUser
+
+        addText(content, "Welcome to Easy Earn PK", 23f, white, true)
+        addSpace(content, 5)
+        addText(content, user?.displayName ?: "Member", 15f, green, true)
+        addSpace(content, 20)
+
+        card(
+            content,
+            "Demo Points",
+            "0 points\n\nDemonstration only. These points have no cash value and cannot be transferred or withdrawn.",
+            green
+        )
+
+        addSpace(content, 12)
+        addText(content, "Quick Access", 20f, white, true)
+        addButton(content, "TASKS") { comingSoon("Tasks") }
+        addButton(content, "OFFERS") { comingSoon("Offers") }
+        addButton(content, "REFERRALS") { comingSoon("Referrals") }
+        addButton(content, "DEMO WALLET") { showWallet() }
+        addButton(content, "HELP & SUPPORT") { showHelpSupport() }
+
+        if (isAdmin()) {
+            addButton(content, "ADMIN PANEL", green) { showAdminPanel() }
+        }
+
+        card(content, "develop by", "kinetix digital.", green)
+        addText(content, "Easy Earn PK • Secure & Simple", 12f, grey).gravity =
+            Gravity.CENTER
+    }
+
+    private fun comingSoon(title: String) {
+        content.removeAllViews()
+        addText(content, title, 25f, white, true)
+        addSpace(content, 15)
+        card(
+            content,
+            "Coming Soon",
+            "This feature is being prepared and may be available in a future update.",
+            green
+        )
+        addButton(content, "BACK TO HOME", green) { dashboardHome() }
+    }
+
+    private fun showWallet() {
+        content.removeAllViews()
+        addText(content, "Wallet", 25f, white, true)
+        addSpace(content, 8)
+        addText(content, "Illustrative points display only", 13f, grey)
+        addSpace(content, 18)
+
+        card(content, "Available  pkr", "pkr", neon blue)
+        card(
+            content,
+            "Important Information",
+            "earn points to convert in money.",
+            Color.rgb(230, 160, 50)
+        )
+
+        addButton(content, "HELP & SUPPORT") { showHelpSupport() }
+        addButton(content, "BACK TO HOME", green) { dashboardHome() }
+    }
+
+    private fun showProfile() {
+        content.removeAllViews()
+        addText(content, "MY PROFILE", 23f, white, true)
+        addSpace(content, 12)
+
+        val user = auth.currentUser
+        card(
+            content,
+            "Account Information",
+            "Name: ${user?.displayName ?: "User"}\nEmail: ${user?.email ?: "Not available"}\nUser ID: ${user?.uid ?: "Not available"}"
+        )
+
+        autton(content, "HELP & SUPPORT") { showHelpSupport() }
+        addButton(content, "ABOUT APP") { showAbout() }
+        addButton(content, "PRIVACY POLICY") { openWebPage(privacyUrl) }
+        addButton(content, "TERMS & CONDITIONS") { openWebPage(termsUrl) }
+        addButton(content, "LOG OUT", Color.RED) {
+            auth.signOut()
+            googleSignInClient.signOut().addOnCompleteListener { showLogin() }
+        }
+    }
+
+    private fun showHelpSupport() {
+        content.removeAllViews()
+        addText(content, "HELP & SUPPORT", 23f, white, true)
+        addText(
+            content,
+            "Welcome to the Easy Earn PK Help Center. Find answers to common questions below.",
+            14f,
+            grey
+        )
+        addSpace(content, 12)
+
+        card(content, "1. Create Account", "Select Sign Up. Enter your name, email and password, then follow the on-screen instructions.")
+        card(content, "2. Login", "Enter your registered email and password, or use Google Sign-In.")
+        card(content, "3. Forgot Password", "Select Forgot Password on the login screen. Enter your registered email and follow the reset instructions.")
+        card(content, "4. Tasks", "The Tasks section is being prepared. Check future app updates for availability.")
+        card(content, "5. Offers", "The Offers section is being prepared. Any future features will be described in an app update.")
+        card(content, "6. Wallet", "The current wallet is a demo points display only. Points are not money and cannot be transferred or withdrawn.")
+        card(content, "7. Account & Profile", "Open Profile to view your account details, read app policies, contact support or log out.")
+        card(content, "8. Common Problems", "Check your internet connection, confirm your login details and restart the app. If the problem continues, contact support.")
+        card(content, "9. Contact Support", "Email our support team with a short description of the issue. Never share your password or verification codes.")
+
+        addButton(content, "CONTACT SUPPORT", green) { openSupportEmail() }
+        addText(content, "Support Email: $supportEmail", 14f, blue, true)
+        addLegalLinks(content)
+        addButton(content, "BACK TO PROFILE") { showProfile() }
+        addButton(content, "BACK TO HOME", green) { dashboardHome() }
+    }
+
+    private fun showAbout() {
+        content.removeAllViews()
+        addText(content, "ABOUT EASY EARN PK", 23f, white, true)
+        addSpace(content, 12)
+
+        card(
+            content,
+            "Our App",
+            "Easy Earn PK is designed to provide a simple, user-friendly experience with account, learning and demonstration features."
+        )
+        card(
+            content,
+            "Demo Wallet Notice",
+            "The points display is for demonstration only. Points have no monetary value and cannot be redeemed or withdrawn.",
+            green
+        )
+        addText(content, "Version 1.0", 14f, green, true)
+        addText(content, "Support: $supportEmail", 14f, grey)
+        addLegalLinks(content)
+        addButton(content, "BACK TO PROFILE") { showProfile() }
+        addButton(content, "BACK TO HOME", green) { dashboardHome() }
+    }
+
+    private fun showAdminPanel() {
+        if (!isAdmin()) {
+            notify("Admin access denied")
+            dashboardHome()
+            return
+        }
+
+        content.removeAllViews()
+        addText(content, "ADMIN PANEL", 25f, green, true)
+        card(
+            content,
+            "Administrator Access",
+            "This panel provides a basic registered-user list. It does not manage balances, payments or withdrawals."
+        )
+        addButton(content, "VIEW REGISTERED USERS") { showAdminUsers() }
+        addButton(content, "BACK TO DASHBOARD", green) { dashboardHome() }
+    }
+
+    private fun showAdminUsers() {
+        if (!isAdmin()) {
+            notify("Admin access denied")
+            dashboardHome()
+            return
+        }
+
+        content.removeAllViews()
+        addText(content, "REGISTERED USERS", 23f, white, true)
+        addText(content, "Loading users...", 14f, grey)
+
+        firestore.collection("users")
+            .get()
+            .addOnSuccessListener { users ->
+                if (!isAdmin()) {
+                    notify("Admin access denied")
+                    dashboardHome()
+                    return@addOnSuccessListener
+                }
+
+                content.removeAllViews()
+                addText(content, "REGISTERED USERS", 23f, white, true)
+                addText(content, "Total users: ${users.size()}", 14f, green)
+
+                if (users.isEmpty) {
+                    addText(content, "No users found.", 14f, grey)
+                } else {
+                    users.documents.forEachIndexed { index, document ->
+                        val name = document.getString("name") ?: "Unknown User"
+                        val email = document.getString("email") ?: "No email"
+                        card(
+                            content,
+                            "${index + 1}. $name",
+                            "Email: $email\nUID: ${document.id}"
+                        )
+                    }
+                }
+                addButton(content, "BACK TO ADMIN PANEL", green) { showAdminPanel() }
+            }
+            .addOnFailureListener {
+                content.removeAllViews()
+                addText(
+                    content,
+                    "Unable to load users. Check Firestore Rules and internet connection.",
+                    14f,
+                    Color.RED
+                )
+                addButton(content, "BACK TO ADMIN PANEL") { showAdminPanel() }
+            }
+    }
+}
