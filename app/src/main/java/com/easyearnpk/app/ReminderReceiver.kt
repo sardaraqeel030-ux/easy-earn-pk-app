@@ -34,6 +34,7 @@ class ReminderReceiver : BroadcastReceiver() {
             .setAutoCancel(true)
             .build()
         NotificationManagerCompat.from(context).notify((System.currentTimeMillis() % Int.MAX_VALUE).toInt(), notification)
+        LocalReminder.onReminderDelivered(context, intent.getLongExtra("reminder_id", -1L))
     }
 }
 
