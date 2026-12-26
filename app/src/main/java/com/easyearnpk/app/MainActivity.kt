@@ -266,8 +266,8 @@ class MainActivity : Activity() {
 
         navItem(nav, "Home") { dashboardHome() }
         navItem(nav, "Tasks") { showTasks() }
+        navItem(nav, "Prayer") { showPrayer() }
         navItem(nav, "Calendar") { showCalendar() }
-        navItem(nav, "AI") { showAi() }
         navItem(nav, "Profile") { showProfile() }
 
         dashboardHome()
@@ -385,14 +385,13 @@ class MainActivity : Activity() {
 
     private fun dashboardHome() {
         content.removeAllViews()
-        val user = auth.currentUser
-        val name = user?.displayName?.substringBefore(" ")?.ifBlank { "there" } ?: "there"
+        val name = savedName().substringBefore(" ").ifBlank { "there" }
         val today = java.text.SimpleDateFormat(
             "EEEE, dd MMMM", java.util.Locale.getDefault()
         ).format(java.util.Date())
 
         addText(content, "Life OS", 29f, white, true)
-        addText(content, "Your Life. One Intelligent Assistant.", 12f, grey)
+        addText(content, "Your faith, day and goals — in one place.", 12f, grey)
         addSpace(content, 18)
 
         val welcome = LinearLayout(this).apply {
@@ -400,14 +399,14 @@ class MainActivity : Activity() {
             setPadding(dp(17), dp(18), dp(17), dp(18))
             background = bg(Color.rgb(13, 55, 95), 20)
         }
-        addText(welcome, "Good day, $name!", 22f, white, true)
+        addText(welcome, "Assalamu Alaikum, $name!", 22f, white, true)
         addSpace(welcome, 5)
         addText(welcome, today, 13f, Color.rgb(120, 220, 255))
         addText(welcome, "Let's make today simple and organized.", 13f, grey)
         content.addView(welcome)
         addSpace(content, 16)
 
-        addButton(content, "🎙  TAP TO SPEAK WITH LIFE OS", blue) { showAi() }
+        addButton(content, "☾  Prayer Times & Reminders", green) { showPrayer() }
         addSpace(content, 8)
 
         addText(content, "Your Day at a Glance", 19f, white, true)
@@ -423,9 +422,10 @@ class MainActivity : Activity() {
         addButton(content, "✎  Notes & Ideas") { comingSoon("Notes") }
         addButton(content, "☷  Smart Lists") { comingSoon("Smart Lists") }
         addButton(content, "⏰  Alarms & Reminders") { comingSoon("Alarms & Reminders") }
-        addButton(content, "✦  AI Assistant", green) { showAi() }
+        addButton(content, "☾  Prayer & Daily Worship") { showPrayer() }
+        addButton(content, "⏰  Alarms & Reminders") { showTasks() }
         addButton(content, "⚙  Settings") { showSettings() }
-        if (isAdmin()) addButton(content, "ADMIN PANEL") { showAdminPanel() }
+        addButton(content, "✉  Invite Friends", green) { shareInvite() }
 
         addSpace(content, 10)
         card(content, "Life OS", "Smart • Simple • Organized", green)
@@ -494,18 +494,6 @@ class MainActivity : Activity() {
         }
         addButton(content, "BACK TO HOME", green) { dashboardHome() }
     }
-    private fun showAi() {
-        content.removeAllViews()
-        addText(content, "Life OS Smart Assistant", 24f, white, true)
-        addText(content, "Basic help works offline — no API key, paid service or AI quota.", 13f, grey)
-        val question = input("Ask about tasks, study, birthdays or planning").apply { inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE }
-        content.addView(question)
-        val answer = text("Your offline assistant is ready.", 14f, white).apply { setPadding(dp(12), dp(14), dp(12), dp(14)); background = bg(panel, 14) }
-        content.addView(answer)
-        addButton(content, "ASK LIFE OS", blue) { answer.text = OfflineAssistant.answer(question.text.toString()) }
-        card(content, "Offline assistant", "This is a built-in rule-based helper, not a full generative AI model. It needs no API key or internet connection.", green)
-        addButton(content, "BACK TO HOME", green) { dashboardHome() }
-    }
     private fun comingSoon(title: String) {
         content.removeAllViews()
         addText(content, title, 25f, white, true)
@@ -532,29 +520,23 @@ class MainActivity : Activity() {
 
     private fun showProfile() {
         content.removeAllViews()
-        addText(content, "MY PROFILE", 23f, white, true)
-        addSpace(content, 12)
-
-        val user = auth.currentUser
-        card(
-            content,
-            "Account Information",
-            "Name: ${user?.displayName ?: "User"}\nEmail: ${user?.email ?: "Not available"}\nUser ID: ${user?.uid ?: "Not available"}"
-        )
-
-        addButton(content, "SETTINGS", green) { showSettings() }
-        addButton(content, "✦ INVITE YOUR FRIEND ✦") { shareInvite() }
+        addText(content, "MY PROFILE", 24f, white, true)
+        card(content, "Your Profile", "Name: ${savedName()}\nLocal profile • Works offline", green)
+        addButton(content, "EDIT NAME") {
+            val field = input("Your name").apply { setText(savedName()) }
+            content.addView(field, 0)
+            addButton(content, "SAVE NAME") {
+                val value = field.text.toString().trim()
+                if (value.isBlank()) notify("Please enter your name")
+                else { getSharedPreferences("life_os_profile", MODE_PRIVATE).edit().putString("name", value).apply(); showProfile() }
+            }
+        }
+        addButton(content, "INVITE YOUR FRIEND", green) { shareInvite() }
         addButton(content, "HELP & SUPPORT") { showHelpSupport() }
         addButton(content, "ABOUT APP") { showAbout() }
-        addButton(content, "PRIVACY POLICY") { openWebPage(privacyUrl) }
-        addButton(content, "TERMS & CONDITIONS") { openWebPage(termsUrl) }
-        addButton(content, "LOG OUT", Color.RED) {
-            auth.signOut()
-            googleSignInClient.signOut().addOnCompleteListener { showLogin() }
-        }
+        addButton(content, "SETTINGS") { showSettings() }
+        addButton(content, "RESET PROFILE", Color.RED) { getSharedPreferences("life_os_profile", MODE_PRIVATE).edit().clear().apply(); showLogin() }
     }
-
-
     private fun shareInvite() {
         val message = "Join me on Life OS! Explore the app and its features."
         val sendIntent = Intent(Intent.ACTION_SEND).apply {
@@ -567,41 +549,26 @@ class MainActivity : Activity() {
 
     private fun showSettings() {
         content.removeAllViews()
-        addText(content, "APP SETTINGS", 24f, white, true)
-        addText(content, "Manage your account and app preferences.", 14f, grey)
-        addSpace(content, 14)
-
-        val user = auth.currentUser
-        card(
-            content,
-            "Account Settings",
-            "Name: ${user?.displayName ?: "User"}\nEmail: ${user?.email ?: "Not available"}"
-        )
-
-        addButton(content, "SEND PASSWORD RESET EMAIL") {
-            val address = auth.currentUser?.email
-            if (address.isNullOrBlank()) {
-                notify("No email address is linked to this account")
-            } else {
-                auth.sendPasswordResetEmail(address)
-                    .addOnCompleteListener { task ->
-                        if (task.isSuccessful) notify("Password reset email sent to $address")
-                        else notify(task.exception?.localizedMessage ?: "Unable to send reset email")
-                    }
-            }
-        }
-
-        card(content, "App Appearance", "Neon dark theme is active.", green)
-        card(content, "Notifications", "Push notification controls are not available in this version yet.")
-        addButton(content, "INVITE YOUR FRIEND", green) { shareInvite() }
+        addText(content, "SETTINGS", 24f, white, true)
+        card(content, "Your Profile", "Name: ${savedName()}\nYour profile is stored locally on this device.", green)
+        card(content, "Notifications", "Allow Life OS notifications in Android settings so your reminders can reach you.")
+        addButton(content, "INVITE FRIENDS", green) { shareInvite() }
         addButton(content, "HELP & SUPPORT") { showHelpSupport() }
         addButton(content, "PRIVACY POLICY") { openWebPage(privacyUrl) }
         addButton(content, "TERMS & CONDITIONS") { openWebPage(termsUrl) }
-        addButton(content, "ABOUT APP") { showAbout() }
-        addButton(content, "BACK TO PROFILE") { showProfile() }
         addButton(content, "BACK TO HOME", green) { dashboardHome() }
     }
 
+    private fun showPrayer() {
+        content.removeAllViews()
+        addText(content, "Prayer & Worship", 25f, white, true)
+        addText(content, "صَلَاة • ذِكْر • بَرَكَة", 18f, green, true)
+        card(content, "Five Daily Prayers", "Fajr • Dhuhr • Asr • Maghrib • Isha", green)
+        card(content, "Prayer time notifications", "Automatic prayer-time calculation needs your city and a verified calculation method. We will not display guessed prayer times. This is the next development stage.", blue)
+        card(content, "Personal worship reminders", "Use Tasks to schedule reminders for Quran reading, duas, study and daily goals.")
+        addButton(content, "SET A PERSONAL REMINDER", green) { showTasks() }
+        addButton(content, "BACK TO HOME") { dashboardHome() }
+    }
     private fun showHelpSupport() {
         content.removeAllViews()
         addText(content, "HELP & SUPPORT", 23f, white, true)
@@ -638,7 +605,7 @@ class MainActivity : Activity() {
         card(
             content,
             "Our App",
-            "Life OS is designed to provide a simple, user-friendly experience with account, learning and demonstration features."
+            "Life OS is an Islamic daily planner for tasks, events and personal reminders. Your profile and reminders work offline."
         )
         card(
             content,
@@ -653,72 +620,4 @@ class MainActivity : Activity() {
         addButton(content, "BACK TO HOME", green) { dashboardHome() }
     }
 
-    private fun showAdminPanel() {
-        if (!isAdmin()) {
-            notify("Admin access denied")
-            dashboardHome()
-            return
-        }
-
-        content.removeAllViews()
-        addText(content, "ADMIN PANEL", 25f, green, true)
-        card(
-            content,
-            "Administrator Access",
-            "This panel provides a basic registered-user list."
-        )
-        addButton(content, "VIEW REGISTERED USERS") { showAdminUsers() }
-        addButton(content, "BACK TO DASHBOARD", green) { dashboardHome() }
-    }
-
-    private fun showAdminUsers() {
-        if (!isAdmin()) {
-            notify("Admin access denied")
-            dashboardHome()
-            return
-        }
-
-        content.removeAllViews()
-        addText(content, "REGISTERED USERS", 23f, white, true)
-        addText(content, "Loading users...", 14f, grey)
-
-        firestore.collection("users")
-            .get()
-            .addOnSuccessListener { users ->
-                if (!isAdmin()) {
-                    notify("Admin access denied")
-                    dashboardHome()
-                    return@addOnSuccessListener
-                }
-
-                content.removeAllViews()
-                addText(content, "REGISTERED USERS", 23f, white, true)
-                addText(content, "Total users: ${users.size()}", 14f, green)
-
-                if (users.isEmpty) {
-                    addText(content, "No users found.", 14f, grey)
-                } else {
-                    users.documents.forEachIndexed { index, document ->
-                        val name = document.getString("name") ?: "Unknown User"
-                        val email = document.getString("email") ?: "No email"
-                        card(
-                            content,
-                            "${index + 1}. $name",
-                            "Email: $email\nUID: ${document.id}"
-                        )
-                    }
-                }
-                addButton(content, "BACK TO ADMIN PANEL", green) { showAdminPanel() }
-            }
-            .addOnFailureListener {
-                content.removeAllViews()
-                addText(
-                    content,
-                    "Unable to load users. Check Firestore Rules and internet connection.",
-                    14f,
-                    Color.RED
-                )
-                addButton(content, "BACK TO ADMIN PANEL") { showAdminPanel() }
-            }
-    }
 }
