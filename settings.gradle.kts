@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "EasyEarnPK"
+rootProject.name = "LifeOS"
 include(":app")

@@ -262,9 +262,9 @@ class MainActivity : Activity() {
 
     private fun openSupportEmail() {
         try {
-            val subject = Uri.encode("Easy Earn PK Support")
+            val subject = Uri.encode("Life OS Support")
             val body = Uri.encode(
-                "Hello Easy Earn PK Support Team,\n\nPlease help me with this issue:\n\n"
+                "Hello Life OS Support Team,\n\nPlease help me with this issue:\n\n"
             )
             startActivity(
                 Intent(
@@ -310,7 +310,7 @@ class MainActivity : Activity() {
     }
 
     private fun brand(parent: LinearLayout, subtitle: String) {
-        val logo = text("EASY EARN PK", 27f, blue, true).apply {
+        val logo = text("LIFE OS", 27f, blue, true).apply {
             gravity = Gravity.CENTER
             setShadowLayer(dp(14).toFloat(), 0f, 0f, Color.rgb(0, 170, 255))
         }
@@ -371,7 +371,7 @@ class MainActivity : Activity() {
 
     private fun showSignup() {
         val page = startPage()
-        brand(page, "Create your Easy Earn PK account")
+        brand(page, "Create your Life OS account")
         addText(page, "Create Account", 25f, white, true)
         addSpace(page, 12)
 
@@ -479,33 +479,28 @@ class MainActivity : Activity() {
         val scroll = ScrollView(this)
         content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(22), dp(20), dp(25))
+            setPadding(dp(18), dp(20), dp(18), dp(24))
         }
         scroll.addView(content)
-        root.addView(
-            scroll,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
-            )
-        )
+        root.addView(scroll, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
+        ))
 
         val nav = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(dp(5), dp(10), dp(5), dp(10))
+            setPadding(dp(4), dp(8), dp(4), dp(8))
             setBackgroundColor(panel)
         }
-        root.addView(
-            nav,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(65)
-            )
-        )
+        root.addView(nav, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(68)
+        ))
         setContentView(root)
 
         navItem(nav, "Home") { dashboardHome() }
-        navItem(nav, "Tasks") { comingSoon("Tasks") }
-        navItem(nav, "Wallet") { showWallet() }
+        navItem(nav, "Tasks") { showTasks() }
+        navItem(nav, "Calendar") { showCalendar() }
+        navItem(nav, "AI") { showAi() }
         navItem(nav, "Profile") { showProfile() }
 
         dashboardHome()
@@ -575,16 +570,27 @@ class MainActivity : Activity() {
     }
 
     private fun navItem(parent: LinearLayout, label: String, action: () -> Unit) {
+        val icon = when (label) {
+            "Home" -> "⌂"
+            "Tasks" -> "✓"
+            "Calendar" -> "▦"
+            "AI" -> "✦"
+            else -> "●"
+        }
         val item = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             isClickable = true
             isFocusable = true
+            setPadding(dp(2), dp(3), dp(2), dp(3))
         }
-        item.addView(NavIconView(label), LinearLayout.LayoutParams(dp(24), dp(24)))
-        val title = text(label, 11f, blue, true).apply { gravity = Gravity.CENTER }
-        item.addView(title)
-        parent.addView(item, LinearLayout.LayoutParams(0, dp(48), 1f))
+        item.addView(text(icon, 22f, blue, true), LinearLayout.LayoutParams(
+            dp(28), dp(28)
+        ).apply { gravity = Gravity.CENTER })
+        item.addView(text(label, 10f, white, true).apply {
+            gravity = Gravity.CENTER
+        })
+        parent.addView(item, LinearLayout.LayoutParams(0, dp(52), 1f))
         item.setOnClickListener { action() }
     }
 
@@ -613,30 +619,82 @@ class MainActivity : Activity() {
     private fun dashboardHome() {
         content.removeAllViews()
         val user = auth.currentUser
+        val name = user?.displayName?.substringBefore(" ")?.ifBlank { "there" } ?: "there"
+        val today = java.text.SimpleDateFormat(
+            "EEEE, dd MMMM", java.util.Locale.getDefault()
+        ).format(java.util.Date())
 
-        addText(content, "Welcome to Easy Earn PK", 23f, white, true)
-        addSpace(content, 5)
-        addText(content, user?.displayName ?: "Member", 15f, green, true)
-        addSpace(content, 20)
+        addText(content, "Life OS", 29f, white, true)
+        addText(content, "Your Life. One Intelligent Assistant.", 12f, grey)
+        addSpace(content, 18)
 
-        card(content, "Available PKR", "0 PKR", green)
+        val welcome = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(17), dp(18), dp(17), dp(18))
+            background = bg(Color.rgb(13, 55, 95), 20)
+        }
+        addText(welcome, "Good day, $name!", 22f, white, true)
+        addSpace(welcome, 5)
+        addText(welcome, today, 13f, Color.rgb(120, 220, 255))
+        addText(welcome, "Let's make today simple and organized.", 13f, grey)
+        content.addView(welcome)
+        addSpace(content, 16)
+
+        addButton(content, "🎙  TAP TO SPEAK WITH LIFE OS", blue) { showAi() }
+        addSpace(content, 8)
+
+        addText(content, "Your Day at a Glance", 19f, white, true)
+        addSpace(content, 7)
+        card(content, "Tasks", "Your daily tasks will appear here.", blue)
+        card(content, "Upcoming Reminders", "No reminders have been added yet.", green)
+        card(content, "Calendar", "Plan your day and keep important dates together.", Color.rgb(175, 120, 255))
 
         addSpace(content, 12)
-        addText(content, "Quick Access", 20f, white, true)
-        addButton(content, "TASKS") { comingSoon("Tasks") }
-        addButton(content, "OFFERS") { comingSoon("Offers") }
-        addButton(content, "✦ INVITE YOUR FRIEND ✦", green) { shareInvite() }
-        addButton(content, "WALLET") { showWallet() }
-        addButton(content, "SETTINGS") { showSettings() }
-        addButton(content, "HELP & SUPPORT") { showHelpSupport() }
+        addText(content, "Quick Access", 19f, white, true)
+        addButton(content, "✓  My Tasks") { showTasks() }
+        addButton(content, "▦  Calendar") { showCalendar() }
+        addButton(content, "✎  Notes & Ideas") { comingSoon("Notes") }
+        addButton(content, "☷  Smart Lists") { comingSoon("Smart Lists") }
+        addButton(content, "⏰  Alarms & Reminders") { comingSoon("Alarms & Reminders") }
+        addButton(content, "✦  AI Assistant", green) { showAi() }
+        addButton(content, "⚙  Settings") { showSettings() }
+        if (isAdmin()) addButton(content, "ADMIN PANEL") { showAdminPanel() }
 
-        if (isAdmin()) {
-            addButton(content, "ADMIN PANEL", green) { showAdminPanel() }
-        }
+        addSpace(content, 10)
+        card(content, "Life OS", "Smart • Simple • Organized", green)
+        addText(content, "Built by Kinetix Digital", 11f, grey).gravity = Gravity.CENTER
+    }
 
-        card(content, "develop by", "kinetix digital.", green)
-        addText(content, "Easy Earn PK • Secure & Simple", 12f, grey).gravity =
-            Gravity.CENTER
+    private fun showTasks() {
+        content.removeAllViews()
+        addText(content, "My Tasks", 25f, white, true)
+        addText(content, "Keep your day clear and organized.", 13f, grey)
+        addSpace(content, 16)
+        card(content, "Your task list", "No tasks yet. Task creation and cloud saving will be enabled in the next development stage.", blue)
+        addButton(content, "BACK TO HOME", green) { dashboardHome() }
+    }
+
+    private fun showCalendar() {
+        content.removeAllViews()
+        val today = java.text.SimpleDateFormat(
+            "EEEE, dd MMMM yyyy", java.util.Locale.getDefault()
+        ).format(java.util.Date())
+        addText(content, "Calendar", 25f, white, true)
+        addText(content, today, 14f, Color.rgb(120, 220, 255))
+        addSpace(content, 16)
+        card(content, "Your Schedule", "Your events and daily schedule will appear here. Calendar event creation is part of the next development stage.", blue)
+        addButton(content, "BACK TO HOME", green) { dashboardHome() }
+    }
+
+    private fun showAi() {
+        content.removeAllViews()
+        addText(content, "Life OS AI", 25f, white, true)
+        addText(content, "Your intelligent daily assistant", 13f, grey)
+        addSpace(content, 16)
+        card(content, "Powered by Google Gemini", "Gemini will help understand natural-language requests, organize plans, summarize notes and answer everyday questions.", blue)
+        card(content, "Free-use protection", "We will use Firebase AI Logic with the Gemini Developer API free tier where available. No paid billing or Blaze upgrade will be enabled.", green)
+        card(content, "Setup status", "AI connection is not active yet. It will be connected after the Firebase AI Logic setup and free-plan check.", Color.rgb(175, 120, 255))
+        addButton(content, "BACK TO HOME", green) { dashboardHome() }
     }
 
     private fun comingSoon(title: String) {
@@ -689,10 +747,10 @@ class MainActivity : Activity() {
 
 
     private fun shareInvite() {
-        val message = "Join me on Easy Earn PK! Explore the app and its features."
+        val message = "Join me on Life OS! Explore the app and its features."
         val sendIntent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Easy Earn PK")
+            putExtra(Intent.EXTRA_SUBJECT, "Life OS")
             putExtra(Intent.EXTRA_TEXT, message)
         }
         startActivity(Intent.createChooser(sendIntent, "Invite a friend"))
@@ -740,7 +798,7 @@ class MainActivity : Activity() {
         addText(content, "HELP & SUPPORT", 23f, white, true)
         addText(
             content,
-            "Welcome to the Easy Earn PK Help Center. Find answers to common questions below.",
+            "Welcome to the Life OS Help Center. Find answers to common questions below.",
             14f,
             grey
         )
@@ -765,13 +823,13 @@ class MainActivity : Activity() {
 
     private fun showAbout() {
         content.removeAllViews()
-        addText(content, "ABOUT EASY EARN PK", 23f, white, true)
+        addText(content, "ABOUT LIFE OS", 23f, white, true)
         addSpace(content, 12)
 
         card(
             content,
             "Our App",
-            "Easy Earn PK is designed to provide a simple, user-friendly experience with account, learning and demonstration features."
+            "Life OS is designed to provide a simple, user-friendly experience with account, learning and demonstration features."
         )
         card(
             content,

@@ -10,7 +10,7 @@
 
     <style name="Theme.EasyEarnPK.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/splash_navy</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/life_os_icon</item>
         <item name="postSplashScreenTheme">@style/Theme.EasyEarnPK</item>
     </style>
 
