@@ -1024,7 +1024,7 @@ class MainActivity : Activity() {
             "Your current displayed balance is 0 PKR.",
             green
         )
-        addText(content, "Version 1.0", 14f, green, true)
+        addText(content, "Version 1.2", 14f, green, true)
         addText(content, "Support: $supportEmail", 14f, grey)
         addLegalLinks(content)
         addButton(content, "BACK TO PROFILE") { showProfile() }
