@@ -34,12 +34,12 @@ class MainActivity : Activity() {
     private lateinit var content: LinearLayout
 
 
-    private val navy = Color.rgb(7, 13, 32)
-    private val panel = Color.rgb(17, 29, 57)
-    private val blue = Color.rgb(0, 160, 255)
-    private val green = Color.rgb(0, 220, 145)
-    private val white = Color.WHITE
-    private val grey = Color.rgb(170, 185, 210)
+    private val navy = Color.rgb(9, 17, 31)
+    private val panel = Color.rgb(20, 34, 54)
+    private val blue = Color.rgb(88, 156, 255)
+    private val green = Color.rgb(49, 211, 164)
+    private val white = Color.rgb(245, 248, 255)
+    private val grey = Color.rgb(169, 184, 204)
 
     private val supportEmail = "sardaraqeel030@gmail.com"
     private val privacyUrl =
@@ -67,7 +67,7 @@ class MainActivity : Activity() {
             intArrayOf(Color.rgb(12, 31, 63), color, Color.rgb(8, 20, 43))
         ).apply {
             cornerRadius = dp(radius).toFloat()
-            setStroke(dp(1), Color.rgb(0, 190, 255))
+            setStroke(dp(1), Color.rgb(48, 72, 101))
         }
 
     private fun text(
@@ -106,8 +106,8 @@ class MainActivity : Activity() {
             setTextColor(white)
             gravity = Gravity.CENTER
             background = bg(color, 14)
-            elevation = dp(7).toFloat()
-            setShadowLayer(dp(7).toFloat(), 0f, 0f, Color.argb(90, 0, 170, 255))
+            elevation = dp(3).toFloat()
+            setShadowLayer(dp(3).toFloat(), 0f, dp(1).toFloat(), Color.argb(45, 0, 0, 0))
             setPadding(dp(12), dp(15), dp(12), dp(15))
         }
 
@@ -198,7 +198,7 @@ class MainActivity : Activity() {
             setPadding(dp(22), dp(24), dp(22), dp(24))
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(5, 12, 31), Color.rgb(10, 29, 59), Color.rgb(4, 10, 25))
+                intArrayOf(Color.rgb(8, 18, 34), Color.rgb(15, 35, 55), Color.rgb(8, 18, 34))
             )
         }
         val scroll = ScrollView(this)
@@ -253,7 +253,7 @@ class MainActivity : Activity() {
         val scroll = ScrollView(this)
         content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(20), dp(18), dp(24))
+            setPadding(dp(18), dp(22), dp(18), dp(28))
         }
         scroll.addView(content)
         root.addView(scroll, LinearLayout.LayoutParams(
@@ -278,6 +278,22 @@ class MainActivity : Activity() {
         navItem(nav, "Profile") { showProfile() }
 
         dashboardHome()
+        startInternetSpeedMeterIfEnabled()
+    }
+
+    private fun startInternetSpeedMeterIfEnabled() {
+        val prefs = getSharedPreferences("life_os_notifications", MODE_PRIVATE)
+        if (!prefs.getBoolean("internet_speed_meter", true)) return
+        try {
+            val service = Intent(this, InternetSpeedService::class.java).setAction(InternetSpeedService.ACTION_START)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(service) else startService(service)
+        } catch (_: Exception) {
+            notify("Internet speed meter could not start. Please check notification permission.")
+        }
+    }
+
+    private fun stopInternetSpeedMeter() {
+        stopService(Intent(this, InternetSpeedService::class.java))
     }
 
     private inner class NavIconView(
@@ -864,6 +880,18 @@ class MainActivity : Activity() {
             setOnCheckedChangeListener { _, checked -> DailyNotificationScheduler.setEnabled(this@MainActivity, "prayers", checked) }
         }
         content.addView(prayerSwitch)
+        val speedSwitch = Switch(this).apply {
+            text = "Permanent internet speed meter in notification"
+            setTextColor(white)
+            isChecked = getSharedPreferences("life_os_notifications", MODE_PRIVATE).getBoolean("internet_speed_meter", true)
+            setOnCheckedChangeListener { _, checked ->
+                getSharedPreferences("life_os_notifications", MODE_PRIVATE).edit().putBoolean("internet_speed_meter", checked).apply()
+                if (checked) startInternetSpeedMeterIfEnabled() else stopInternetSpeedMeter()
+                notify(if (checked) "Internet speed meter enabled" else "Internet speed meter stopped")
+            }
+        }
+        content.addView(speedSwitch)
+        addText(content, "Live download ↓ and upload ↑ speed appears in your phone notification bar. It measures total device network traffic.", 12f, grey)
         val morningSwitch = Switch(this).apply {
             text = "Daily morning Islamic message"
             setTextColor(white)
