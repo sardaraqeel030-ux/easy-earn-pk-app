@@ -599,6 +599,23 @@ class MainActivity : Activity() {
         }
         content.addView(morningSwitch)
         addSpace(content, 10)
+        addText(content, "Eid notification dates", 16f, white, true)
+        addText(content, "اپنے مقامی چاند نظر آنے کے اعلان کے مطابق عید کی تاریخ منتخب کریں۔ یہ تاریخیں آف لائن محفوظ رہیں گی۔", 12f, grey)
+        addButton(content, "عید الفطر کی تاریخ منتخب کریں", green) {
+            val now = Calendar.getInstance()
+            DatePickerDialog(this, { _, year, month, day ->
+                DailyNotificationScheduler.setEidDate(this, "eid_fitr", month, day)
+                notify("عید الفطر کی تاریخ محفوظ ہوگئی")
+            }, now.get(Calendar.YEAR), now.get(Calendar.MONTH), now.get(Calendar.DAY_OF_MONTH)).show()
+        }
+        addButton(content, "عید الاضحیٰ کی تاریخ منتخب کریں") {
+            val now = Calendar.getInstance()
+            DatePickerDialog(this, { _, year, month, day ->
+                DailyNotificationScheduler.setEidDate(this, "eid_adha", month, day)
+                notify("عید الاضحیٰ کی تاریخ محفوظ ہوگئی")
+            }, now.get(Calendar.YEAR), now.get(Calendar.MONTH), now.get(Calendar.DAY_OF_MONTH)).show()
+        }
+        addSpace(content, 10)
         card(content, "Daily Islamic reminders", "ہر صبح نئی نصیحت، دعا، اچھے اخلاق، قرآن سے تعلق اور موسم کے مطابق مفید یاددہانی۔ خاص تاریخوں کے پیغامات بھی شامل ہیں۔", blue)
         card(content, "Winter water reminder 💧", "سردیوں میں بھی وقفے وقفے سے پانی پیتے رہیں۔ اپنی پیاس اور موسم کے مطابق پانی پینا بہتر ہے۔", green)
         card(content, "Important", "Prayer times are an offline calculation and may differ slightly from your local mosque. Please compare once with your mosque timetable. Android battery settings may delay notifications.")
