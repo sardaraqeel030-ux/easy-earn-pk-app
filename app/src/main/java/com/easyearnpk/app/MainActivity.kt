@@ -1,5 +1,4 @@
 package com.easyearnpk.app
-
 import android.app.Activity
 import android.os.Bundle
 import android.graphics.Color
@@ -25,6 +24,8 @@ import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.android.gms.common.api.ApiException
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FieldValue
+import java.text.SimpleDateFormat
+import java.util.Locale
 
 class MainActivity : Activity() {
 
@@ -51,6 +52,10 @@ class MainActivity : Activity() {
 
     private val termsUrl =
         "https://sardaraqeel030-ux.github.io/easy-earn-pk-app/terms-and-conditions.html"
+
+    private var walletBalance = 0.0
+    private var totalEarnings = 0.0
+    private var pendingWithdrawals = 0
 
     private fun dp(v: Int): Int =
         (v * resources.displayMetrics.density).toInt()
@@ -299,7 +304,8 @@ class MainActivity : Activity() {
     private fun notify(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_LONG).show()
     }
-        private fun openWebPage(url: String) {
+
+    private fun openWebPage(url: String) {
         try {
             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
             startActivity(intent)
@@ -649,7 +655,7 @@ class MainActivity : Activity() {
 
         navItem(nav, "Home") { dashboardHome() }
         navItem(nav, "Tasks") { comingSoon("Tasks") }
-        navItem(nav, "Wallet") { comingSoon("Wallet") }
+        navItem(nav, "Wallet") { showWallet() }
         navItem(nav, "Profile") { showProfile() }
 
         dashboardHome()
@@ -686,7 +692,7 @@ class MainActivity : Activity() {
             when (iconType) {
                 "Home" -> drawHome(canvas)
                 "Tasks" -> drawTasks(canvas)
-                "Wallet" -> drawWallet(canvas)
+                "Wallet" -> drawWalletIcon(canvas)
                 "Profile" -> drawProfile(canvas)
             }
 
@@ -718,7 +724,7 @@ class MainActivity : Activity() {
             canvas.drawLine(9f, 16f, 15f, 16f, paint)
         }
 
-        private fun drawWallet(canvas: Canvas) {
+        private fun drawWalletIcon(canvas: Canvas) {
             val body = RectF(2.5f, 5f, 21.5f, 20.5f)
             canvas.drawRoundRect(body, 3f, 3f, paint)
 
@@ -830,8 +836,14 @@ class MainActivity : Activity() {
 
         addSpace(balance, 10)
 
-        addText(balance, "Rs. 0.00", 30f, green, true)
-            .gravity = Gravity.CENTER
+        val dashboardBalanceText = addText(
+            balance,
+            "Rs. ${String.format(Locale.US, "%.2f", walletBalance)}",
+            30f,
+            green,
+            true
+        )
+        dashboardBalanceText.gravity = Gravity.CENTER
 
         content.addView(
             balance,
@@ -840,6 +852,19 @@ class MainActivity : Activity() {
                 dp(135)
             )
         )
+
+        user?.let {
+            firestore.collection("wallets")
+                .document(it.uid)
+                .get()
+                .addOnSuccessListener { document ->
+                    walletBalance =
+                        (document.get("balance") as? Number)?.toDouble() ?: 0.0
+
+                    dashboardBalanceText.text =
+                        "Rs. ${String.format(Locale.US, "%.2f", walletBalance)}"
+                }
+        }
 
         addSpace(content, 24)
 
@@ -859,7 +884,7 @@ class MainActivity : Activity() {
         }
 
         addButton(content, "WALLET") {
-            comingSoon("Wallet")
+            showWallet()
         }
 
         addButton(content, "HELP & SUPPORT") {
@@ -935,7 +960,462 @@ class MainActivity : Activity() {
             dashboardHome()
         }
     }
-        private fun showProfile() {
+
+    // WALLET SCREEN
+
+    private fun showWallet() {
+        content.removeAllViews()
+
+        val user = auth.currentUser
+
+        if (user == null) {
+            notify("Please login first")
+            showLogin()
+            return
+        }
+
+        addText(content, "My Wallet", 25f, white, true)
+        addSpace(content, 8)
+
+        addText(
+            content,
+            "Your wallet overview and withdrawal requests",
+            13f,
+            grey
+        )
+
+        addSpace(content, 18)
+
+        val balanceCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(18), dp(22), dp(18), dp(22))
+            background = bg(panel, 20)
+        }
+
+        addText(
+            balanceCard,
+            "AVAILABLE BALANCE",
+            13f,
+            grey,
+            true
+        ).gravity = Gravity.CENTER
+
+        addSpace(balanceCard, 8)
+
+        val balanceText = addText(
+            balanceCard,
+            "Rs. ${String.format(Locale.US, "%.2f", walletBalance)}",
+            29f,
+            green,
+            true
+        )
+        balanceText.gravity = Gravity.CENTER
+
+        addSpace(balanceCard, 15)
+
+        val earningsText = addText(
+            balanceCard,
+            "Total Earnings: Rs. ${String.format(Locale.US, "%.2f", totalEarnings)}",
+            14f,
+            white
+        )
+        earningsText.gravity = Gravity.CENTER
+
+        content.addView(
+            balanceCard,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(145)
+            )
+        )
+
+        addSpace(content, 18)
+
+        val pendingCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(16), dp(16), dp(16))
+            background = bg(panel, 16)
+        }
+
+        addText(pendingCard, "PENDING WITHDRAWALS", 13f, blue, true)
+        addSpace(pendingCard, 7)
+
+        val pendingText = addText(
+            pendingCard,
+            pendingWithdrawals.toString(),
+            25f,
+            green,
+            true
+        )
+
+        content.addView(
+            pendingCard,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        )
+
+        addSpace(content, 20)
+
+        addButton(content, "REQUEST WITHDRAWAL") {
+            showWithdrawalForm()
+        }
+
+        addButton(content, "WITHDRAWAL HISTORY", Color.rgb(45, 65, 95)) {
+            showWithdrawalHistory()
+        }
+
+        addSpace(content, 12)
+
+        card(
+            content,
+            "Important Information",
+            "Withdrawal requests are subject to verification and admin review. A submitted request does not mean payment has been approved.",
+            green
+        )
+
+        addButton(content, "BACK TO HOME", green) {
+            dashboardHome()
+        }
+
+        firestore.collection("wallets")
+            .document(user.uid)
+            .get()
+            .addOnSuccessListener { document ->
+
+                walletBalance =
+                    (document.get("balance") as? Number)?.toDouble() ?: 0.0
+
+                totalEarnings =
+                    (document.get("totalEarnings") as? Number)?.toDouble() ?: 0.0
+
+                balanceText.text =
+                    "Rs. ${String.format(Locale.US, "%.2f", walletBalance)}"
+
+                earningsText.text =
+                    "Total Earnings: Rs. ${String.format(Locale.US, "%.2f", totalEarnings)}"
+            }
+            .addOnFailureListener {
+                notify("Unable to load wallet information")
+            }
+
+        firestore.collection("withdrawals")
+            .whereEqualTo("userId", user.uid)
+            .get()
+            .addOnSuccessListener { result ->
+
+                pendingWithdrawals = result.documents.count {
+                    it.getString("status") == "Pending"
+                }
+
+                pendingText.text = pendingWithdrawals.toString()
+            }
+            .addOnFailureListener {
+                notify("Unable to load withdrawal summary")
+            }
+    }
+
+    // WITHDRAWAL FORM
+
+    private fun showWithdrawalForm() {
+        content.removeAllViews()
+
+        addText(content, "Request Withdrawal", 24f, white, true)
+        addSpace(content, 10)
+
+        addText(
+            content,
+            "Enter your payment details to submit a request.",
+            13f,
+            grey
+        )
+
+        addSpace(content, 18)
+
+        addText(content, "Payment Method", 14f, blue, true)
+
+        val methodSpinner = Spinner(this)
+
+        val methods = arrayOf("Easypaisa", "JazzCash")
+
+        methodSpinner.adapter = ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_dropdown_item,
+            methods
+        )
+
+        content.addView(
+            methodSpinner,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(52)
+            )
+        )
+
+        addSpace(content, 12)
+
+        val accountName = input("Account holder name")
+        accountName.inputType =
+            InputType.TYPE_CLASS_TEXT or
+                InputType.TYPE_TEXT_VARIATION_PERSON_NAME
+
+        val accountNumber = input("Mobile / Account number")
+        accountNumber.inputType = InputType.TYPE_CLASS_PHONE
+
+        val amount = input("Withdrawal amount (PKR)")
+        amount.inputType =
+            InputType.TYPE_CLASS_NUMBER or
+                InputType.TYPE_NUMBER_FLAG_DECIMAL
+
+        content.addView(accountName)
+        content.addView(accountNumber)
+        content.addView(amount)
+
+        addSpace(content, 12)
+
+        addText(
+            content,
+            "Available Balance: Rs. ${String.format(Locale.US, "%.2f", walletBalance)}",
+            15f,
+            green,
+            true
+        )
+
+        addSpace(content, 12)
+
+        val submitButton = button("SUBMIT WITHDRAWAL REQUEST")
+        val submitParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            dp(54)
+        )
+        submitParams.setMargins(0, dp(7), 0, dp(7))
+        content.addView(submitButton, submitParams)
+
+        submitButton.setOnClickListener {
+
+            val name = accountName.text.toString().trim()
+            val number = accountNumber.text.toString().trim()
+            val requestedAmount =
+                amount.text.toString().trim().toDoubleOrNull()
+            val method = methodSpinner.selectedItem.toString()
+
+            if (name.isEmpty() || number.isEmpty() || requestedAmount == null) {
+                notify("Please complete all fields correctly")
+                return@setOnClickListener
+            }
+
+            if (number.length < 10) {
+                notify("Please enter a valid account number")
+                return@setOnClickListener
+            }
+
+            if (requestedAmount <= 0) {
+                notify("Enter a valid withdrawal amount")
+                return@setOnClickListener
+            }
+
+            if (walletBalance <= 0 || requestedAmount > walletBalance) {
+                notify("Insufficient available balance")
+                return@setOnClickListener
+            }
+
+            val currentUser = auth.currentUser
+
+            if (currentUser == null) {
+                notify("Please login again")
+                return@setOnClickListener
+            }
+
+            submitButton.isEnabled = false
+            submitButton.text = "SUBMITTING..."
+
+            val request = hashMapOf(
+                "userId" to currentUser.uid,
+                "method" to method,
+                "accountName" to name,
+                "accountNumber" to number,
+                "amount" to requestedAmount,
+                "status" to "Pending",
+                "createdAt" to FieldValue.serverTimestamp()
+            )
+
+            firestore.collection("withdrawals")
+                .add(request)
+                .addOnSuccessListener {
+                    notify("Withdrawal request submitted successfully")
+                    showWallet()
+                }
+                .addOnFailureListener { error ->
+                    submitButton.isEnabled = true
+                    submitButton.text = "SUBMIT WITHDRAWAL REQUEST"
+
+                    notify(
+                        error.localizedMessage
+                            ?: "Withdrawal request failed"
+                    )
+                }
+        }
+
+        addButton(content, "BACK TO WALLET", green) {
+            showWallet()
+        }
+    }
+
+    // WITHDRAWAL HISTORY
+
+    private fun showWithdrawalHistory() {
+        content.removeAllViews()
+
+        addText(content, "Withdrawal History", 24f, white, true)
+        addSpace(content, 15)
+
+        val user = auth.currentUser
+
+        if (user == null) {
+            notify("Please login first")
+            showLogin()
+            return
+        }
+
+        val loading = addText(
+            content,
+            "Loading withdrawal history...",
+            14f,
+            grey
+        )
+
+        firestore.collection("withdrawals")
+            .whereEqualTo("userId", user.uid)
+            .get()
+            .addOnSuccessListener { result ->
+
+                content.removeView(loading)
+
+                if (result.isEmpty) {
+                    addText(
+                        content,
+                        "No withdrawal requests found.",
+                        14f,
+                        grey
+                    )
+                } else {
+
+                    val sorted = result.documents.sortedByDescending {
+                        it.getTimestamp("createdAt")?.toDate()?.time ?: 0L
+                    }
+
+                    for (document in sorted) {
+
+                        val method =
+                            document.getString("method") ?: "Unknown"
+
+                        val status =
+                            document.getString("status") ?: "Pending"
+
+                        val name =
+                            document.getString("accountName") ?: "Member"
+
+                        val number =
+                            document.getString("accountNumber") ?: ""
+
+                        val maskedNumber =
+                            if (number.length >= 4) {
+                                "••••${number.takeLast(4)}"
+                            } else {
+                                "••••"
+                            }
+
+                        val requestedAmount =
+                            (document.get("amount") as? Number)?.toDouble() ?: 0.0
+
+                        val timestamp =
+                            document.getTimestamp("createdAt")
+
+                        val dateText = timestamp?.let {
+                            SimpleDateFormat(
+                                "dd MMM yyyy, hh:mm a",
+                                Locale.getDefault()
+                            ).format(it.toDate())
+                        } ?: "Date unavailable"
+
+                        val historyCard = LinearLayout(this).apply {
+                            orientation = LinearLayout.VERTICAL
+                            setPadding(dp(16), dp(15), dp(16), dp(15))
+                            background = bg(panel, 16)
+                        }
+
+                        addText(
+                            historyCard,
+                            "Rs. ${String.format(Locale.US, "%.2f", requestedAmount)}",
+                            20f,
+                            green,
+                            true
+                        )
+
+                        addSpace(historyCard, 7)
+
+                        addText(
+                            historyCard,
+                            "Method: $method",
+                            13f,
+                            white
+                        )
+
+                        addText(
+                            historyCard,
+                            "Account: $name",
+                            13f,
+                            grey
+                        )
+
+                        addText(
+                            historyCard,
+                            "Number: $maskedNumber",
+                            13f,
+                            grey
+                        )
+
+                        addText(
+                            historyCard,
+                            "Status: $status",
+                            14f,
+                            blue,
+                            true
+                        )
+
+                        addText(
+                            historyCard,
+                            dateText,
+                            12f,
+                            grey
+                        )
+
+                        val params = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        )
+
+                        params.setMargins(0, dp(6), 0, dp(6))
+
+                        content.addView(historyCard, params)
+                    }
+                }
+            }
+            .addOnFailureListener { error ->
+                loading.text =
+                    error.localizedMessage ?: "Unable to load history"
+            }
+
+        addSpace(content, 15)
+
+        addButton(content, "BACK TO WALLET", green) {
+            showWallet()
+        }
+    }
+
+    private fun showProfile() {
         content.removeAllViews()
 
         val user = auth.currentUser
@@ -1081,15 +1561,22 @@ class MainActivity : Activity() {
         card(
             content,
             "5. Why is my wallet balance zero?",
-            "The wallet and reward features are not active yet. No earnings are being credited at this stage.",
+            "Wallet balance is displayed from your wallet record. Earnings are not automatically credited yet.",
             blue
         )
 
         card(
             content,
-            "6. How can I report a problem?",
-            "Tap Contact Support above to send an email describing your issue.",
+            "6. How do I withdraw?",
+            "Open Wallet, select Request Withdrawal and submit your Easypaisa or JazzCash details. Requests need admin review.",
             green
+        )
+
+        card(
+            content,
+            "7. How can I report a problem?",
+            "Tap Contact Support above to send an email describing your issue.",
+            blue
         )
 
         addSpace(content, 15)
