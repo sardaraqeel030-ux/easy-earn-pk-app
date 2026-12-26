@@ -63,6 +63,7 @@ object LocalReminder {
         if (!item.optBoolean("yearly")) return original
         val saved = java.util.Calendar.getInstance().apply { timeInMillis = original }
         val next = java.util.Calendar.getInstance().apply {
+            set(java.util.Calendar.DAY_OF_MONTH, 1)
             set(java.util.Calendar.MONTH, saved.get(java.util.Calendar.MONTH))
             set(java.util.Calendar.DAY_OF_MONTH, saved.get(java.util.Calendar.DAY_OF_MONTH))
             set(java.util.Calendar.HOUR_OF_DAY, saved.get(java.util.Calendar.HOUR_OF_DAY))
