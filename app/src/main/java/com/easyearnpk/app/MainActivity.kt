@@ -135,7 +135,7 @@ class MainActivity : Activity() {
             inputType = if (password) {
                 InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             } else {
-                InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+                InputType.TYPE_CLASS_TEXT
             }
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -580,15 +580,15 @@ class MainActivity : Activity() {
         )
         addSpace(content, 12)
 
-        card(content, "1. Create Account", "Select Sign Up. Enter your name, email and password, then follow the on-screen instructions.")
-        card(content, "2. Login", "Enter your registered email and password, or use Google Sign-In.")
-        card(content, "3. Forgot Password", "Select Forgot Password on the login screen. Enter your registered email and follow the reset instructions.")
+        card(content, "1. Get started", "Enter your name once. No email, password or Google login is needed.")
+        card(content, "2. Your profile", "Your name is stored on this device and the app works offline.")
+        card(content, "3. Reminders", "Create tasks and events with a date and time to receive a reminder.")
         card(content, "4. Tasks", "The Tasks section is being prepared. Check future app updates for availability.")
-        card(content, "5. Offers", "The Offers section is being prepared. Any future features will be described in an app update.")
-        card(content, "6. Wallet", "Your current displayed balance is 0 PKR.")
+        card(content, "5. Prayer", "The prayer-time and Adhan notification feature is being prepared. The app will not show unverified times.")
+        card(content, "6. Invite friends", "Use Invite Friends in your profile to share Life OS.")
         card(content, "7. Account & Profile", "Open Profile to view your account details, read app policies, contact support or log out.")
         card(content, "8. Common Problems", "Check your internet connection, confirm your login details and restart the app. If the problem continues, contact support.")
-        card(content, "9. Contact Support", "Email our support team with a short description of the issue. Never share your password or verification codes.")
+        card(content, "7. Contact Support", "Email our support team with a short description of the issue.")
 
         addButton(content, "CONTACT SUPPORT", green) { openSupportEmail() }
         addText(content, "Support Email: $supportEmail", 14f, blue, true)
