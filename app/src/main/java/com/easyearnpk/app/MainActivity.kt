@@ -279,6 +279,34 @@ class MainActivity : Activity() {
 
         dashboardHome()
         startInternetSpeedMeterIfEnabled()
+        requestFloatingSpeedPermissionOnFirstOpen()
+    }
+
+    private fun requestFloatingSpeedPermissionOnFirstOpen() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+            startFloatingSpeedService()
+            return
+        }
+        val prefs = getSharedPreferences("life_os_notifications", MODE_PRIVATE)
+        if (android.provider.Settings.canDrawOverlays(this)) {
+            if (prefs.getBoolean("floating_speed_meter", true)) startFloatingSpeedService()
+            return
+        }
+        if (!prefs.getBoolean("floating_speed_permission_requested", false)) {
+            prefs.edit()
+                .putBoolean("floating_speed_permission_requested", true)
+                .putBoolean("floating_speed_meter", true)
+                .apply()
+            notify("Life OS کو دوسری ایپس کے اوپر لائیو انٹرنیٹ اسپیڈ دکھانے کی اجازت دیں۔ اگلی اسکرین پر Allow کریں۔")
+            try {
+                startActivity(Intent(
+                    android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:$packageName")
+                ))
+            } catch (_: Exception) {
+                notify("Settings میں جا کر Life OS کے لیے Display over other apps اجازت آن کریں۔")
+            }
+        }
     }
 
     private fun startInternetSpeedMeterIfEnabled() {
@@ -588,11 +616,9 @@ class MainActivity : Activity() {
         super.onResume()
         postWelcomeIfAllowed()
         val prefs = getSharedPreferences("life_os_notifications", MODE_PRIVATE)
-        if (prefs.getBoolean("floating_speed_meter", false)) {
+        if (prefs.getBoolean("floating_speed_meter", true)) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || android.provider.Settings.canDrawOverlays(this)) {
                 startFloatingSpeedService()
-            } else {
-                prefs.edit().putBoolean("floating_speed_meter", false).apply()
             }
         }
     }
