@@ -3,6 +3,10 @@ import android.app.Activity
 import android.os.Bundle
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
 import android.graphics.drawable.GradientDrawable
 import android.text.InputType
 import android.view.Gravity
@@ -53,7 +57,6 @@ class MainActivity : Activity() {
 
         auth = FirebaseAuth.getInstance()
 
-        // Google Sign-In setup
         val gso = GoogleSignInOptions.Builder(
             GoogleSignInOptions.DEFAULT_SIGN_IN
         )
@@ -368,7 +371,6 @@ class MainActivity : Activity() {
                 }
         }
 
-        // Google Sign-In button
         addButton(page, "CONTINUE WITH GOOGLE", Color.rgb(45, 65, 95)) {
             signInWithGoogle()
         }
@@ -476,7 +478,6 @@ class MainActivity : Activity() {
                 }
         }
 
-        // Google Sign-In option on signup screen
         addButton(page, "SIGN UP WITH GOOGLE", Color.rgb(45, 65, 95)) {
             signInWithGoogle()
         }
@@ -578,19 +579,127 @@ class MainActivity : Activity() {
         dashboardHome()
     }
 
+    // Custom matching blue navigation icons
+    private inner class NavIconView(
+        private val iconType: String
+    ) : View(this@MainActivity) {
+
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = blue
+            style = Paint.Style.STROKE
+            strokeWidth = 2f
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+
+            val save = canvas.save()
+
+            val scale = minOf(
+                width.toFloat() / dp(24),
+                height.toFloat() / dp(24)
+            )
+
+            canvas.translate(
+                (width - dp(24) * scale) / 2f,
+                (height - dp(24) * scale) / 2f
+            )
+            canvas.scale(scale, scale)
+
+            when (iconType) {
+                "Home" -> drawHome(canvas)
+                "Tasks" -> drawTasks(canvas)
+                "Wallet" -> drawWallet(canvas)
+                "Profile" -> drawProfile(canvas)
+            }
+
+            canvas.restoreToCount(save)
+        }
+
+        private fun drawHome(canvas: Canvas) {
+            val path = Path().apply {
+                moveTo(3f, 11f)
+                lineTo(12f, 3f)
+                lineTo(21f, 11f)
+                moveTo(5.5f, 9.5f)
+                lineTo(5.5f, 21f)
+                lineTo(18.5f, 21f)
+                lineTo(18.5f, 9.5f)
+            }
+            canvas.drawPath(path, paint)
+
+            val door = RectF(10f, 14f, 14f, 21f)
+            canvas.drawRect(door, paint)
+        }
+
+        private fun drawTasks(canvas: Canvas) {
+            val document = RectF(5f, 2.5f, 19f, 21.5f)
+            canvas.drawRoundRect(document, 2f, 2f, paint)
+
+            canvas.drawLine(9f, 8f, 15f, 8f, paint)
+            canvas.drawLine(9f, 12f, 16f, 12f, paint)
+            canvas.drawLine(9f, 16f, 15f, 16f, paint)
+        }
+
+        private fun drawWallet(canvas: Canvas) {
+            val body = RectF(2.5f, 5f, 21.5f, 20.5f)
+            canvas.drawRoundRect(body, 3f, 3f, paint)
+
+            canvas.drawLine(3f, 8f, 20f, 8f, paint)
+
+            val pocket = RectF(14f, 11f, 22f, 16.5f)
+            canvas.drawRoundRect(pocket, 1.5f, 1.5f, paint)
+
+            canvas.drawCircle(17f, 13.7f, 0.8f, paint)
+        }
+
+        private fun drawProfile(canvas: Canvas) {
+            canvas.drawCircle(12f, 7.5f, 4f, paint)
+
+            val shoulders = RectF(4f, 13f, 20f, 24f)
+            canvas.drawArc(
+                shoulders,
+                180f,
+                180f,
+                false,
+                paint
+            )
+        }
+    }
+
     private fun navItem(
         parent: LinearLayout,
         label: String,
         action: () -> Unit
     ) {
-        val item = TextView(this).apply {
-            text = label
-            textSize = 12f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(white)
+        val item = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(dp(5), dp(8), dp(5), dp(8))
+            setPadding(dp(5), dp(3), dp(5), dp(3))
+            isClickable = true
+            isFocusable = true
         }
+
+        val icon = NavIconView(label)
+
+        item.addView(
+            icon,
+            LinearLayout.LayoutParams(dp(24), dp(24))
+        )
+
+        val title = text(label, 12f, white, true)
+        title.gravity = Gravity.CENTER
+        title.setPadding(0, dp(3), 0, 0)
+
+        item.addView(
+            title,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        )
 
         parent.addView(
             item,
