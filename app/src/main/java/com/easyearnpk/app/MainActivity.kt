@@ -54,7 +54,6 @@ class MainActivity : Activity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         createReminderChannel()
-        requestNotificationPermission()
         LocalReminder.restore(this)
         DailyNotificationScheduler.schedule(this)
         if (savedName().isBlank()) showLogin() else showDashboard()
@@ -443,11 +442,6 @@ class MainActivity : Activity() {
             manager.createNotificationChannel(NotificationChannel("life_os_reminders", "Life OS reminders", NotificationManager.IMPORTANCE_HIGH))
         }
     }
-    private fun requestNotificationPermission() {
-        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
-            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 7101)
-    }
-
     private fun deliverWelcomeNotification() {
         val prefs = getSharedPreferences("life_os_profile", MODE_PRIVATE)
         if (!prefs.getBoolean("welcome_notification_pending", false) ||
@@ -458,12 +452,29 @@ class MainActivity : Activity() {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 7102)
             return
         }
+        postWelcomeIfAllowed()
+    }
 
-        DailyNotificationScheduler.showWelcome(this, savedName())
-        prefs.edit()
-            .putBoolean("welcome_notification_pending", false)
-            .putBoolean("welcome_notification_sent", true)
-            .apply()
+    private fun postWelcomeIfAllowed() {
+        val prefs = getSharedPreferences("life_os_profile", MODE_PRIVATE)
+        if (!prefs.getBoolean("welcome_notification_pending", false) ||
+            prefs.getBoolean("welcome_notification_sent", false)) return
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+
+        if (DailyNotificationScheduler.showWelcome(this, savedName())) {
+            prefs.edit()
+                .putBoolean("welcome_notification_pending", false)
+                .putBoolean("welcome_notification_sent", true)
+                .apply()
+        } else {
+            notify("Life OS کی Notifications بند ہیں۔ فون Settings میں جا کر Notifications اجازت دیں۔")
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        postWelcomeIfAllowed()
     }
 
     override fun onRequestPermissionsResult(
@@ -472,9 +483,12 @@ class MainActivity : Activity() {
         grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == 7102 && grantResults.isNotEmpty() &&
-            grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-            deliverWelcomeNotification()
+        if (requestCode == 7102) {
+            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                postWelcomeIfAllowed()
+            } else {
+                notify("Welcome notification کے لیے Notifications کی اجازت ضروری ہے۔")
+            }
         }
     }
     private fun chooseReminderDateTime(onPicked: (Long) -> Unit) {
