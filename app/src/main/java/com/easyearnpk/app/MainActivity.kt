@@ -604,14 +604,14 @@ class MainActivity : Activity() {
         addButton(content, "عید الفطر کی تاریخ منتخب کریں", green) {
             val now = Calendar.getInstance()
             DatePickerDialog(this, { _, year, month, day ->
-                DailyNotificationScheduler.setEidDate(this, "eid_fitr", month, day)
+                DailyNotificationScheduler.setEidDate(this, "eid_fitr", year, month, day)
                 notify("عید الفطر کی تاریخ محفوظ ہوگئی")
             }, now.get(Calendar.YEAR), now.get(Calendar.MONTH), now.get(Calendar.DAY_OF_MONTH)).show()
         }
         addButton(content, "عید الاضحیٰ کی تاریخ منتخب کریں") {
             val now = Calendar.getInstance()
             DatePickerDialog(this, { _, year, month, day ->
-                DailyNotificationScheduler.setEidDate(this, "eid_adha", month, day)
+                DailyNotificationScheduler.setEidDate(this, "eid_adha", year, month, day)
                 notify("عید الاضحیٰ کی تاریخ محفوظ ہوگئی")
             }, now.get(Calendar.YEAR), now.get(Calendar.MONTH), now.get(Calendar.DAY_OF_MONTH)).show()
         }
