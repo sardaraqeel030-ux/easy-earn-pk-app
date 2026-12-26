@@ -102,7 +102,6 @@ class MainActivity : Activity() {
                     val profile = hashMapOf(
                         "name" to name,
                         "email" to email,
-                        "earning" to 0.0,
                         "createdAt" to FieldValue.serverTimestamp(),
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
@@ -575,171 +574,225 @@ class MainActivity : Activity() {
             isFocusable = true
         }
         item.addView(NavIconView(label), LinearLayout.LayoutParams(dp(24), dp(24)))
-        val title = text(label, 12f, white, true)
+        val title = text(label, 11f, blue, true).apply { gravity = Gravity.CENTER }
         item.addView(title)
-        val params = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
-        parent.addView(item, params)
+        parent.addView(item, LinearLayout.LayoutParams(0, dp(48), 1f))
         item.setOnClickListener { action() }
+    }
+
+    private fun card(
+        parent: LinearLayout,
+        heading: String,
+        description: String,
+        accent: Int = blue
+    ) {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(15), dp(16), dp(15))
+            background = bg(panel, 16)
+        }
+        addText(box, heading, 16f, accent, true)
+        addSpace(box, 7)
+        addText(box, description, 13f, grey)
+        val params = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        params.setMargins(0, dp(6), 0, dp(6))
+        parent.addView(box, params)
     }
 
     private fun dashboardHome() {
         content.removeAllViews()
         val user = auth.currentUser
-        val name = user?.displayName ?: user?.email?.substringBefore("@") ?: "Member"
-        addText(content, "Welcome, $name", 24f, white, true)
-        addSpace(content, 8)
-        addText(content, "Easy Earn PK Dashboard", 14f, grey)
-        addSpace(content, 16)
+
+        addText(content, "Welcome to Easy Earn PK", 23f, white, true)
+        addSpace(content, 5)
+        addText(content, user?.displayName ?: "Member", 15f, green, true)
+        addSpace(content, 20)
+
+        card(content, "Available PKR", "0 PKR", green)
+
+        addSpace(content, 12)
+        addText(content, "Quick Access", 20f, white, true)
+        addButton(content, "TASKS") { comingSoon("Tasks") }
+        addButton(content, "OFFERS") { comingSoon("Offers") }
+        addButton(content, "REFERRALS") { comingSoon("Referrals") }
+        addButton(content, "WALLET") { showWallet() }
+        addButton(content, "HELP & SUPPORT") { showHelpSupport() }
+
         if (isAdmin()) {
-            addButton(content, "ADMIN: EDIT USER EARNING", green) { showAdminPanel() }
+            addButton(content, "ADMIN PANEL", green) { showAdminPanel() }
         }
+
+        card(content, "develop by", "kinetix digital.", green)
+        addText(content, "Easy Earn PK • Secure & Simple", 12f, grey).gravity =
+            Gravity.CENTER
     }
 
-    private fun comingSoon(section: String) {
+    private fun comingSoon(title: String) {
         content.removeAllViews()
-        addText(content, section, 24f, white, true)
-        addSpace(content, 10)
-        addText(content, "Coming soon", 15f, grey)
+        addText(content, title, 25f, white, true)
+        addSpace(content, 15)
+        card(
+            content,
+            "Coming Soon",
+            "This feature is being prepared and may be available in a future update.",
+            green
+        )
+        addButton(content, "BACK TO HOME", green) { dashboardHome() }
     }
 
     private fun showWallet() {
         content.removeAllViews()
-        addText(content, "Wallet", 24f, white, true)
-        addSpace(content, 12)
-        val balanceView = addText(content, "Current Earning: PKR 0.00", 18f, green, true)
-        val uid = auth.currentUser?.uid ?: return
-        firestore.collection("users").document(uid).get()
-            .addOnSuccessListener { doc ->
-                val earning = doc.getDouble("earning") ?: 0.0
-                balanceView.text = "Current Earning: PKR $earning"
-            }
+        addText(content, "Wallet", 25f, white, true)
+        addSpace(content, 18)
+
+        card(content, "Available PKR", "0 PKR", blue)
+
+        addButton(content, "HELP & SUPPORT") { showHelpSupport() }
+        addButton(content, "BACK TO HOME", green) { dashboardHome() }
     }
 
     private fun showProfile() {
         content.removeAllViews()
+        addText(content, "MY PROFILE", 23f, white, true)
+        addSpace(content, 12)
+
         val user = auth.currentUser
-        addText(content, "Profile", 24f, white, true)
-        addSpace(content, 10)
-        addText(content, "Name: ${user?.displayName ?: "Member"}", 15f, white)
-        addText(content, "Email: ${user?.email ?: ""}", 15f, grey)
-        addSpace(content, 14)
+        card(
+            content,
+            "Account Information",
+            "Name: ${user?.displayName ?: "User"}\nEmail: ${user?.email ?: "Not available"}\nUser ID: ${user?.uid ?: "Not available"}"
+        )
 
-        if (isAdmin()) {
-            addButton(content, "ADMIN: EDIT USER EARNING", green) { showAdminPanel() }
-        }
-
-        addButton(content, "SUPPORT", blue) { openSupportEmail() }
-        addButton(content, "SIGN OUT", Color.rgb(160, 45, 55)) {
+        addButton(content, "HELP & SUPPORT") { showHelpSupport() }
+        addButton(content, "ABOUT APP") { showAbout() }
+        addButton(content, "PRIVACY POLICY") { openWebPage(privacyUrl) }
+        addButton(content, "TERMS & CONDITIONS") { openWebPage(termsUrl) }
+        addButton(content, "LOG OUT", Color.RED) {
             auth.signOut()
-            googleSignInClient.signOut()
-            showLogin()
+            googleSignInClient.signOut().addOnCompleteListener { showLogin() }
         }
+    }
+
+    private fun showHelpSupport() {
+        content.removeAllViews()
+        addText(content, "HELP & SUPPORT", 23f, white, true)
+        addText(
+            content,
+            "Welcome to the Easy Earn PK Help Center. Find answers to common questions below.",
+            14f,
+            grey
+        )
+        addSpace(content, 12)
+
+        card(content, "1. Create Account", "Select Sign Up. Enter your name, email and password, then follow the on-screen instructions.")
+        card(content, "2. Login", "Enter your registered email and password, or use Google Sign-In.")
+        card(content, "3. Forgot Password", "Select Forgot Password on the login screen. Enter your registered email and follow the reset instructions.")
+        card(content, "4. Tasks", "The Tasks section is being prepared. Check future app updates for availability.")
+        card(content, "5. Offers", "The Offers section is being prepared. Any future features will be described in an app update.")
+        card(content, "6. Wallet", "Your current displayed balance is 0 PKR.")
+        card(content, "7. Account & Profile", "Open Profile to view your account details, read app policies, contact support or log out.")
+        card(content, "8. Common Problems", "Check your internet connection, confirm your login details and restart the app. If the problem continues, contact support.")
+        card(content, "9. Contact Support", "Email our support team with a short description of the issue. Never share your password or verification codes.")
+
+        addButton(content, "CONTACT SUPPORT", green) { openSupportEmail() }
+        addText(content, "Support Email: $supportEmail", 14f, blue, true)
         addLegalLinks(content)
+        addButton(content, "BACK TO PROFILE") { showProfile() }
+        addButton(content, "BACK TO HOME", green) { dashboardHome() }
+    }
+
+    private fun showAbout() {
+        content.removeAllViews()
+        addText(content, "ABOUT EASY EARN PK", 23f, white, true)
+        addSpace(content, 12)
+
+        card(
+            content,
+            "Our App",
+            "Easy Earn PK is designed to provide a simple, user-friendly experience with account, learning and demonstration features."
+        )
+        card(
+            content,
+            "Wallet",
+            "Your current displayed balance is 0 PKR.",
+            green
+        )
+        addText(content, "Version 1.0", 14f, green, true)
+        addText(content, "Support: $supportEmail", 14f, grey)
+        addLegalLinks(content)
+        addButton(content, "BACK TO PROFILE") { showProfile() }
+        addButton(content, "BACK TO HOME", green) { dashboardHome() }
     }
 
     private fun showAdminPanel() {
-        content.removeAllViews()
         if (!isAdmin()) {
-            addText(content, "Access denied", 20f, Color.RED, true)
+            notify("Admin access denied")
+            dashboardHome()
             return
         }
 
-        addText(content, "Admin Earning Control", 24f, green, true)
-        addSpace(content, 10)
-        addText(content, "Search user by UID or Email to edit earning", 14f, grey)
-        addSpace(content, 8)
+        content.removeAllViews()
+        addText(content, "ADMIN PANEL", 25f, green, true)
+        card(
+            content,
+            "Administrator Access",
+            "This panel provides a basic registered-user list."
+        )
+        addButton(content, "VIEW REGISTERED USERS") { showAdminUsers() }
+        addButton(content, "BACK TO DASHBOARD", green) { dashboardHome() }
+    }
 
-        val targetInput = input("User UID or Email address").apply {
-            inputType = InputType.TYPE_CLASS_TEXT
-        }
-        content.addView(targetInput)
-
-        val infoView = addText(content, "No user loaded", 14f, grey)
-        addSpace(content, 6)
-
-        val earningInput = input("New earning amount (e.g. 1500)").apply {
-            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
-        }
-        content.addView(earningInput)
-
-        var loadedDocId: String? = null
-
-        addButton(content, "LOAD USER", blue) {
-            val query = targetInput.text.toString().trim()
-            if (query.isBlank()) {
-                notify("Enter User UID or Email")
-                return@addButton
-            }
-
-            if (query.contains("@")) {
-                firestore.collection("users")
-                    .whereEqualTo("email", query)
-                    .limit(1)
-                    .get()
-                    .addOnSuccessListener { snap ->
-                        val doc = snap.documents.firstOrNull()
-                        if (doc == null) {
-                            loadedDocId = null
-                            infoView.text = "User not found"
-                            notify("User not found")
-                        } else {
-                            loadedDocId = doc.id
-                            val currentEarning = doc.getDouble("earning") ?: 0.0
-                            earningInput.setText(currentEarning.toString())
-                            infoView.text =
-                                "Loaded: ${doc.getString("email") ?: doc.id} | Earning: $currentEarning"
-                        }
-                    }
-                    .addOnFailureListener {
-                        notify(it.localizedMessage ?: "Failed to load user")
-                    }
-            } else {
-                firestore.collection("users").document(query).get()
-                    .addOnSuccessListener { doc ->
-                        if (!doc.exists()) {
-                            loadedDocId = null
-                            infoView.text = "User not found"
-                            notify("User not found")
-                        } else {
-                            loadedDocId = doc.id
-                            val currentEarning = doc.getDouble("earning") ?: 0.0
-                            earningInput.setText(currentEarning.toString())
-                            infoView.text =
-                                "Loaded: ${doc.getString("email") ?: doc.id} | Earning: $currentEarning"
-                        }
-                    }
-                    .addOnFailureListener {
-                        notify(it.localizedMessage ?: "Failed to load user")
-                    }
-            }
+    private fun showAdminUsers() {
+        if (!isAdmin()) {
+            notify("Admin access denied")
+            dashboardHome()
+            return
         }
 
-        addButton(content, "SAVE EARNING", green) {
-            val docId = loadedDocId ?: targetInput.text.toString().trim()
-            val newEarning = earningInput.text.toString().trim().toDoubleOrNull()
-            if (docId.isBlank() || docId.contains("@")) {
-                notify("Load a valid user first")
-                return@addButton
-            }
-            if (newEarning == null || newEarning < 0.0) {
-                notify("Enter a valid earning amount")
-                return@addButton
-            }
+        content.removeAllViews()
+        addText(content, "REGISTERED USERS", 23f, white, true)
+        addText(content, "Loading users...", 14f, grey)
 
-            firestore.collection("users").document(docId)
-                .update(
-                    mapOf(
-                        "earning" to newEarning,
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
+        firestore.collection("users")
+            .get()
+            .addOnSuccessListener { users ->
+                if (!isAdmin()) {
+                    notify("Admin access denied")
+                    dashboardHome()
+                    return@addOnSuccessListener
+                }
+
+                content.removeAllViews()
+                addText(content, "REGISTERED USERS", 23f, white, true)
+                addText(content, "Total users: ${users.size()}", 14f, green)
+
+                if (users.isEmpty) {
+                    addText(content, "No users found.", 14f, grey)
+                } else {
+                    users.documents.forEachIndexed { index, document ->
+                        val name = document.getString("name") ?: "Unknown User"
+                        val email = document.getString("email") ?: "No email"
+                        card(
+                            content,
+                            "${index + 1}. $name",
+                            "Email: $email\nUID: ${document.id}"
+                        )
+                    }
+                }
+                addButton(content, "BACK TO ADMIN PANEL", green) { showAdminPanel() }
+            }
+            .addOnFailureListener {
+                content.removeAllViews()
+                addText(
+                    content,
+                    "Unable to load users. Check Firestore Rules and internet connection.",
+                    14f,
+                    Color.RED
                 )
-                .addOnSuccessListener {
-                    infoView.text = "Updated UID: $docId | Earning: $newEarning"
-                    notify("User earning updated")
-                }
-                .addOnFailureListener {
-                    notify(it.localizedMessage ?: "Failed to update earning")
-                }
-        }
+                addButton(content, "BACK TO ADMIN PANEL") { showAdminPanel() }
+            }
     }
 }
