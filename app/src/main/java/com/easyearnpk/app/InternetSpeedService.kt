@@ -94,11 +94,12 @@ class InternetSpeedService : Service() {
     }
 
     private fun formatRate(bytesPerSecond: Double): String {
-        val kb = bytesPerSecond / 1024.0
-        return if (kb >= 1024.0) {
-            String.format(Locale.US, "%.2f MB/s", kb / 1024.0)
-        } else {
-            String.format(Locale.US, "%.0f KB/s", kb)
+        return when {
+            bytesPerSecond >= 1024.0 * 1024.0 ->
+                String.format(Locale.US, "%.2f MB/s", bytesPerSecond / (1024.0 * 1024.0))
+            bytesPerSecond >= 1024.0 ->
+                String.format(Locale.US, "%.1f KB/s", bytesPerSecond / 1024.0)
+            else -> String.format(Locale.US, "%.0f B/s", bytesPerSecond.coerceAtLeast(0.0))
         }
     }
 
@@ -116,10 +117,14 @@ class InternetSpeedService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.life_os_icon)
-            .setContentTitle("Internet Speed • Life OS")
-            .setContentText(speed)
-            .setStyle(NotificationCompat.BigTextStyle().bigText("$speed\nDevice-wide live network speed"))
+            .setSmallIcon(R.drawable.ic_speed_meter)
+            .setContentTitle("Internet speed • $speed")
+            .setContentText("Download and upload speed • Live")
+            .setStyle(
+                NotificationCompat.BigTextStyle()
+                    .setBigContentTitle("Internet speed • Life OS")
+                    .bigText("$speed\\nDownload: ${speed.substringAfter("↓ ").substringBefore("     ↑ ")}\\nUpload: ${speed.substringAfter("↑ ")}\\nLive device-wide network speed")
+            )
             .setContentIntent(openApp)
             .addAction(0, "Stop", stopService)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
