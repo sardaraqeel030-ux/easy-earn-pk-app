@@ -1,5 +1,13 @@
 package com.easyearnpk.app
 import android.app.Activity
+import android.app.DatePickerDialog
+import android.app.TimePickerDialog
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.os.Build
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
 import android.os.Bundle
 import android.content.Intent
 import android.graphics.Canvas
@@ -14,6 +22,7 @@ import android.text.InputType
 import android.view.Gravity
 import android.view.View
 import android.widget.*
+import java.util.Calendar
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInClient
@@ -61,6 +70,9 @@ class MainActivity : Activity() {
 
         auth = FirebaseAuth.getInstance()
         firestore = FirebaseFirestore.getInstance()
+        createReminderChannel()
+        requestNotificationPermission()
+        LocalReminder.restore(this)
 
         val options = GoogleSignInOptions.Builder(
             GoogleSignInOptions.DEFAULT_SIGN_IN
@@ -665,38 +677,80 @@ class MainActivity : Activity() {
         addText(content, "Built by Kinetix Digital", 11f, grey).gravity = Gravity.CENTER
     }
 
-    private fun showTasks() {
+    private fun createReminderChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val manager = getSystemService(NotificationManager::class.java)
+            manager.createNotificationChannel(NotificationChannel("life_os_reminders", "Life OS reminders", NotificationManager.IMPORTANCE_HIGH))
+        }
+    }
+    private fun requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 7101)
+    }
+    private fun chooseReminderDateTime(onPicked: (Long) -> Unit) {
+        val now = Calendar.getInstance()
+        DatePickerDialog(this, { _, year, month, day ->
+            val selected = Calendar.getInstance().apply { set(year, month, day) }
+            TimePickerDialog(this, { _, hour, minute ->
+                selected.set(Calendar.HOUR_OF_DAY, hour); selected.set(Calendar.MINUTE, minute); selected.set(Calendar.SECOND, 0)
+                onPicked(selected.timeInMillis)
+            }, now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE), false).show()
+        }, now.get(Calendar.YEAR), now.get(Calendar.MONTH), now.get(Calendar.DAY_OF_MONTH)).show()
+    }
+    private fun showTasks() = showPlanner(false)
+    private fun showCalendar() = showPlanner(true)
+    private fun showPlanner(events: Boolean) {
         content.removeAllViews()
-        addText(content, "My Tasks", 25f, white, true)
-        addText(content, "Keep your day clear and organized.", 13f, grey)
-        addSpace(content, 16)
-        card(content, "Your task list", "No tasks yet. Task creation and cloud saving will be enabled in the next development stage.", blue)
+        addText(content, if (events) "Calendar & Events" else "My Tasks", 25f, white, true)
+        addText(content, if (events) "Birthdays, school, college, exams, appointments and events." else "Add homework, study sessions, personal tasks and daily goals.", 13f, grey)
+        addSpace(content, 12)
+        val titleInput = input(if (events) "Event name (e.g. Birthday)" else "Task name (e.g. Complete homework)")
+        content.addView(titleInput)
+        val types = if (events) arrayOf("Birthday", "School", "College", "Exam", "Appointment", "Meeting", "Family Event", "Other") else arrayOf("Personal", "Study", "School", "College", "Work", "Health", "Other")
+        val spinner = Spinner(this)
+        spinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, types)
+        content.addView(spinner)
+        var dueAt = System.currentTimeMillis() + 3600000L
+        val dateButton = button("Choose date & time", Color.rgb(45, 75, 110))
+        content.addView(dateButton, LinearLayout.LayoutParams(-1, dp(50)).apply { setMargins(0, dp(8), 0, dp(8)) })
+        dateButton.setOnClickListener { chooseReminderDateTime { dueAt = it; dateButton.text = java.text.SimpleDateFormat("EEE, dd MMM yyyy • hh:mm a", java.util.Locale.getDefault()).format(java.util.Date(it)) } }
+        addButton(content, if (events) "SAVE EVENT & REMINDER" else "ADD TASK & REMINDER") {
+            val title = titleInput.text.toString().trim()
+            if (title.isBlank()) { notify("Please enter a title"); return@addButton }
+            if (dueAt <= System.currentTimeMillis()) { notify("Choose a future date and time"); return@addButton }
+            LocalReminder.add(this, title, types[spinner.selectedItemPosition], dueAt)
+            notify(if (events) "Event saved and reminder scheduled" else "Task saved and reminder scheduled")
+            showPlanner(events)
+        }
+        addSpace(content, 14); addText(content, if (events) "Upcoming Events" else "Your Tasks", 19f, white, true)
+        val eventKinds = listOf("Birthday", "School", "College", "Exam", "Appointment", "Meeting", "Family Event", "Other")
+        val items = LocalReminder.all(this).filter { (if (events) it.optString("category") in eventKinds else it.optString("category") !in eventKinds) && !it.optBoolean("done") }.sortedBy { it.optLong("time") }
+        if (items.isEmpty()) card(content, "Nothing scheduled", "Add your first item above.", green)
+        items.forEach { item ->
+            val id = item.optLong("id")
+            val whenText = java.text.SimpleDateFormat("EEE, dd MMM • hh:mm a", java.util.Locale.getDefault()).format(java.util.Date(item.optLong("time")))
+            card(content, item.optString("title"), item.optString("category") + " • " + whenText, blue)
+            val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            val done = button("DONE", green); val delete = button("DELETE", Color.RED)
+            actions.addView(done, LinearLayout.LayoutParams(0, dp(44), 1f)); actions.addView(delete, LinearLayout.LayoutParams(0, dp(44), 1f))
+            content.addView(actions)
+            done.setOnClickListener { LocalReminder.complete(this, id); showPlanner(events) }
+            delete.setOnClickListener { LocalReminder.remove(this, id); showPlanner(events) }
+        }
         addButton(content, "BACK TO HOME", green) { dashboardHome() }
     }
-
-    private fun showCalendar() {
-        content.removeAllViews()
-        val today = java.text.SimpleDateFormat(
-            "EEEE, dd MMMM yyyy", java.util.Locale.getDefault()
-        ).format(java.util.Date())
-        addText(content, "Calendar", 25f, white, true)
-        addText(content, today, 14f, Color.rgb(120, 220, 255))
-        addSpace(content, 16)
-        card(content, "Your Schedule", "Your events and daily schedule will appear here. Calendar event creation is part of the next development stage.", blue)
-        addButton(content, "BACK TO HOME", green) { dashboardHome() }
-    }
-
     private fun showAi() {
         content.removeAllViews()
-        addText(content, "Life OS AI", 25f, white, true)
-        addText(content, "Your intelligent daily assistant", 13f, grey)
-        addSpace(content, 16)
-        card(content, "Powered by Google Gemini", "Gemini will help understand natural-language requests, organize plans, summarize notes and answer everyday questions.", blue)
-        card(content, "Free-use protection", "We will use Firebase AI Logic with the Gemini Developer API free tier where available. No paid billing or Blaze upgrade will be enabled.", green)
-        card(content, "Setup status", "AI connection is not active yet. It will be connected after the Firebase AI Logic setup and free-plan check.", Color.rgb(175, 120, 255))
+        addText(content, "Life OS Smart Assistant", 24f, white, true)
+        addText(content, "Basic help works offline — no API key, paid service or AI quota.", 13f, grey)
+        val question = input("Ask about tasks, study, birthdays or planning").apply { inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE }
+        content.addView(question)
+        val answer = text("Your offline assistant is ready.", 14f, white).apply { setPadding(dp(12), dp(14), dp(12), dp(14)); background = bg(panel, 14) }
+        content.addView(answer)
+        addButton(content, "ASK LIFE OS", blue) { answer.text = OfflineAssistant.answer(question.text.toString()) }
+        card(content, "Offline assistant", "This is a built-in rule-based helper, not a full generative AI model. It needs no API key or internet connection.", green)
         addButton(content, "BACK TO HOME", green) { dashboardHome() }
     }
-
     private fun comingSoon(title: String) {
         content.removeAllViews()
         addText(content, title, 25f, white, true)
