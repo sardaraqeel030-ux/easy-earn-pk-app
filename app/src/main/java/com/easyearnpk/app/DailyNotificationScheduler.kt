@@ -128,9 +128,17 @@ object DailyNotificationScheduler {
         }
     }
 
-    fun showWelcome(context: Context, name: String) {
+    fun showWelcome(context: Context, name: String): Boolean {
         if (Build.VERSION.SDK_INT >= 33 &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false
+
+        val manager = NotificationManagerCompat.from(context)
+        if (!manager.areNotificationsEnabled()) return false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = context.getSystemService(NotificationManager::class.java)
+                .getNotificationChannel(CHANNEL)
+            if (channel == null || channel.importance == NotificationManager.IMPORTANCE_NONE) return false
+        }
 
         val displayName = name.trim().ifBlank { "دوست" }
         val body = "$displayName، Life OS Family میں خوش آمدید! 🎉 اللہ تعالیٰ آپ کے دن میں برکت عطا فرمائے۔"
@@ -142,7 +150,8 @@ object DailyNotificationScheduler {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .build()
-        NotificationManagerCompat.from(context).notify(1001, notification)
+        manager.notify(1001, notification)
+        return true
     }
 
     fun show(context: Context, kind: String, prayer: String) {
