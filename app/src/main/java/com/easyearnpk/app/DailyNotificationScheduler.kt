@@ -128,6 +128,23 @@ object DailyNotificationScheduler {
         }
     }
 
+    fun showWelcome(context: Context, name: String) {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+
+        val displayName = name.trim().ifBlank { "دوست" }
+        val body = "$displayName، Life OS Family میں خوش آمدید! 🎉 اللہ تعالیٰ آپ کے دن میں برکت عطا فرمائے۔"
+        val notification = NotificationCompat.Builder(context, CHANNEL)
+            .setSmallIcon(R.drawable.life_os_icon)
+            .setContentTitle("Life OS Family 🌿")
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .build()
+        NotificationManagerCompat.from(context).notify(1001, notification)
+    }
+
     fun show(context: Context, kind: String, prayer: String) {
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         val name = context.getSharedPreferences("life_os_profile", Context.MODE_PRIVATE).getString("name", "")?.substringBefore(" ")?.ifBlank { "" } ?: ""
