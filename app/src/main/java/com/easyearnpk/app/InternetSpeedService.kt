@@ -7,17 +7,27 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Typeface
 import android.net.TrafficStats
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import androidx.core.app.NotificationCompat
+import androidx.core.graphics.drawable.IconCompat
 import java.util.Locale
 
 /**
  * Ongoing device-wide internet speed indicator.
  * TrafficStats reports total device traffic, not only Life OS traffic.
+ *
+ * The status-bar notification icon is rendered dynamically as compact
+ * download-speed text (for example, 31K). The notification itself keeps
+ * the complete download/upload values.
  */
 class InternetSpeedService : Service() {
     private val handler = Handler(Looper.getMainLooper())
@@ -35,7 +45,7 @@ class InternetSpeedService : Service() {
     override fun onCreate() {
         super.onCreate()
         createChannel()
-        startAsForeground(buildNotification("↓ 0 KB/s     ↑ 0 KB/s"))
+        startAsForeground(buildNotification("↓ 0 KB/s     ↑ 0 KB/s", "0"))
         handler.post(updateTask)
     }
 
@@ -89,7 +99,7 @@ class InternetSpeedService : Service() {
         val text = "↓ ${formatRate(down)}     ↑ ${formatRate(up)}"
         getSystemService(NotificationManager::class.java).notify(
             NOTIFICATION_ID,
-            buildNotification(text)
+            buildNotification(text, formatStatusBarRate(down))
         )
     }
 
@@ -103,7 +113,49 @@ class InternetSpeedService : Service() {
         }
     }
 
-    private fun buildNotification(speed: String): Notification {
+    /**
+     * Keep the status-bar label short enough for the small notification slot:
+     * 31K means 31 KB/s, 1.2M means 1.2 MB/s.
+     */
+    private fun formatStatusBarRate(bytesPerSecond: Double): String {
+        return when {
+            bytesPerSecond >= 1024.0 * 1024.0 ->
+                String.format(Locale.US, "%.1fM", bytesPerSecond / (1024.0 * 1024.0))
+            bytesPerSecond >= 1024.0 ->
+                String.format(Locale.US, "%.0fK", bytesPerSecond / 1024.0)
+            else ->
+                String.format(Locale.US, "%.0f", bytesPerSecond.coerceAtLeast(0.0))
+        }
+    }
+
+    /**
+     * Android 6+ allows a bitmap-backed small notification icon. We draw
+     * compact text into that icon so System UI can show changing digits in
+     * the notification-icon position without an overlay permission.
+     */
+    private fun createSpeedStatusIcon(label: String): IconCompat {
+        val density = resources.displayMetrics.density
+        val size = (24f * density).toInt().coerceAtLeast(24)
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            textAlign = Paint.Align.CENTER
+            typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
+            textSize = size * 0.48f
+        }
+
+        while (paint.measureText(label) > size * 0.94f && paint.textSize > size * 0.28f) {
+            paint.textSize -= size * 0.025f
+        }
+
+        val metrics = paint.fontMetrics
+        val baseline = size / 2f - (metrics.ascent + metrics.descent) / 2f
+        canvas.drawText(label, size / 2f, baseline, paint)
+        return IconCompat.createWithBitmap(bitmap)
+    }
+
+    private fun buildNotification(speed: String, statusBarRate: String): Notification {
         val openApp = PendingIntent.getActivity(
             this,
             4102,
@@ -117,7 +169,7 @@ class InternetSpeedService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_speed_meter)
+            .setSmallIcon(createSpeedStatusIcon(statusBarRate))
             .setContentTitle("Internet speed • $speed")
             .setContentText("Download and upload speed • Live")
             .setStyle(
