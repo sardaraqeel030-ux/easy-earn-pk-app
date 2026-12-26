@@ -1,4 +1,5 @@
 package com.easyearnpk.app
+
 import android.app.Activity
 import android.os.Bundle
 import android.graphics.Color
@@ -22,11 +23,14 @@ import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInClient
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.android.gms.common.api.ApiException
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FieldValue
 
 class MainActivity : Activity() {
 
     private lateinit var auth: FirebaseAuth
     private lateinit var googleSignInClient: GoogleSignInClient
+    private lateinit var firestore: FirebaseFirestore
 
     private lateinit var root: LinearLayout
     private lateinit var content: LinearLayout
@@ -56,6 +60,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
 
         auth = FirebaseAuth.getInstance()
+        firestore = FirebaseFirestore.getInstance()
 
         val gso = GoogleSignInOptions.Builder(
             GoogleSignInOptions.DEFAULT_SIGN_IN
@@ -67,10 +72,73 @@ class MainActivity : Activity() {
         googleSignInClient = GoogleSignIn.getClient(this, gso)
 
         if (auth.currentUser != null) {
-            showDashboard()
+            saveUserProfile {
+                showDashboard()
+            }
         } else {
             showLogin()
         }
+    }
+
+    private fun saveUserProfile(onSuccess: () -> Unit) {
+        val user = auth.currentUser
+
+        if (user == null) {
+            notify("User account not found")
+            return
+        }
+
+        val userId = user.uid
+        val email = user.email ?: ""
+
+        val name = user.displayName
+            ?: email.substringBefore("@").ifBlank { "Member" }
+
+        val profileRef = firestore
+            .collection("users")
+            .document(userId)
+
+        profileRef.get()
+            .addOnSuccessListener { document ->
+
+                if (document.exists()) {
+                    profileRef.update(
+                        "updatedAt",
+                        FieldValue.serverTimestamp()
+                    ).addOnSuccessListener {
+                        onSuccess()
+                    }.addOnFailureListener { error ->
+                        notify(
+                            error.localizedMessage
+                                ?: "Profile update failed"
+                        )
+                    }
+                } else {
+                    val profile = hashMapOf(
+                        "name" to name,
+                        "email" to email,
+                        "createdAt" to FieldValue.serverTimestamp(),
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+
+                    profileRef.set(profile)
+                        .addOnSuccessListener {
+                            onSuccess()
+                        }
+                        .addOnFailureListener { error ->
+                            notify(
+                                error.localizedMessage
+                                    ?: "Profile save failed"
+                            )
+                        }
+                }
+            }
+            .addOnFailureListener { error ->
+                notify(
+                    error.localizedMessage
+                        ?: "Unable to access user profile"
+                )
+            }
     }
 
     private fun signInWithGoogle() {
@@ -107,8 +175,10 @@ class MainActivity : Activity() {
                     .addOnCompleteListener(this) { result ->
 
                         if (result.isSuccessful) {
-                            notify("Google Sign-In successful!")
-                            showDashboard()
+                            saveUserProfile {
+                                notify("Google Sign-In successful!")
+                                showDashboard()
+                            }
                         } else {
                             notify(
                                 result.exception?.localizedMessage
@@ -229,8 +299,7 @@ class MainActivity : Activity() {
     private fun notify(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_LONG).show()
     }
-
-    private fun openWebPage(url: String) {
+        private fun openWebPage(url: String) {
         try {
             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
             startActivity(intent)
@@ -244,7 +313,7 @@ class MainActivity : Activity() {
             val subject = Uri.encode("Easy Earn PK Support")
             val body = Uri.encode(
                 "Hello Easy Earn PK Support Team,\n\n" +
-                "Please help me with the following issue:\n\n"
+                    "Please help me with the following issue:\n\n"
             )
 
             val uri = Uri.parse(
@@ -362,7 +431,9 @@ class MainActivity : Activity() {
             auth.signInWithEmailAndPassword(e, p)
                 .addOnCompleteListener { task ->
                     if (task.isSuccessful) {
-                        showDashboard()
+                        saveUserProfile {
+                            showDashboard()
+                        }
                     } else {
                         notify(
                             task.exception?.localizedMessage ?: "Login failed"
@@ -467,9 +538,15 @@ class MainActivity : Activity() {
                             .build()
 
                         auth.currentUser?.updateProfile(profile)
-                            ?.addOnCompleteListener {
-                                showDashboard()
-                            } ?: showDashboard()
+                            ?.addOnCompleteListener { updateTask ->
+                                if (updateTask.isSuccessful) {
+                                    saveUserProfile {
+                                        showDashboard()
+                                    }
+                                } else {
+                                    notify("Profile name update failed")
+                                }
+                            } ?: notify("User account not found")
                     } else {
                         notify(
                             task.exception?.localizedMessage ?: "Signup failed"
@@ -532,8 +609,7 @@ class MainActivity : Activity() {
 
         addLegalLinks(page)
     }
-
-    private fun showDashboard() {
+        private fun showDashboard() {
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(navy)
@@ -579,7 +655,6 @@ class MainActivity : Activity() {
         dashboardHome()
     }
 
-    // Custom matching blue navigation icons
     private inner class NavIconView(
         private val iconType: String
     ) : View(this@MainActivity) {
@@ -649,23 +724,17 @@ class MainActivity : Activity() {
 
             canvas.drawLine(3f, 8f, 20f, 8f, paint)
 
-            val pocket = RectF(14f, 11f, 22f, 16.5f)
-            canvas.drawRoundRect(pocket, 1.5f, 1.5f, paint)
+            val clasp = RectF(14f, 11f, 21.5f, 16f)
+            canvas.drawRoundRect(clasp, 1.5f, 1.5f, paint)
 
-            canvas.drawCircle(17f, 13.7f, 0.8f, paint)
+            canvas.drawCircle(17f, 13.5f, 0.8f, paint)
         }
 
         private fun drawProfile(canvas: Canvas) {
             canvas.drawCircle(12f, 7.5f, 4f, paint)
 
-            val shoulders = RectF(4f, 13f, 20f, 24f)
-            canvas.drawArc(
-                shoulders,
-                180f,
-                180f,
-                false,
-                paint
-            )
+            val body = RectF(4f, 14f, 20f, 22f)
+            canvas.drawRoundRect(body, 7f, 7f, paint)
         }
     }
 
@@ -677,33 +746,23 @@ class MainActivity : Activity() {
         val item = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(dp(5), dp(3), dp(5), dp(3))
             isClickable = true
             isFocusable = true
         }
 
         val icon = NavIconView(label)
-
         item.addView(
             icon,
             LinearLayout.LayoutParams(dp(24), dp(24))
         )
 
-        val title = text(label, 12f, white, true)
+        val title = text(label, 11f, blue, true)
         title.gravity = Gravity.CENTER
-        title.setPadding(0, dp(3), 0, 0)
-
-        item.addView(
-            title,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-        )
+        item.addView(title)
 
         parent.addView(
             item,
-            LinearLayout.LayoutParams(0, dp(45), 1f)
+            LinearLayout.LayoutParams(0, dp(48), 1f)
         )
 
         item.setOnClickListener { action() }
@@ -711,173 +770,250 @@ class MainActivity : Activity() {
 
     private fun card(
         parent: LinearLayout,
-        title: String,
-        subtitle: String,
-        color: Int = blue,
-        action: (() -> Unit)? = null
+        heading: String,
+        description: String,
+        accent: Int = blue
     ) {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(17), dp(16), dp(17), dp(16))
-            background = bg(panel, 17)
+            setPadding(dp(16), dp(15), dp(16), dp(15))
+            background = bg(panel, 16)
         }
 
-        val t = text(title, 18f, color, true)
-        box.addView(t)
+        addText(box, heading, 16f, accent, true)
+        addSpace(box, 7)
+        addText(box, description, 13f, grey)
 
-        val s = text(subtitle, 13f, grey)
-        s.setPadding(0, dp(7), 0, 0)
-        box.addView(s)
-
-        val p = LinearLayout.LayoutParams(
+        val params = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
         )
-        p.setMargins(0, dp(7), 0, dp(7))
-        parent.addView(box, p)
+        params.setMargins(0, dp(6), 0, dp(6))
 
-        if (action != null) {
-            box.setOnClickListener { action() }
-        }
+        parent.addView(box, params)
     }
 
     private fun dashboardHome() {
         content.removeAllViews()
 
-        val name = auth.currentUser?.displayName ?: "Member"
+        val user = auth.currentUser
 
-        addText(content, "EASY EARN PK", 23f, blue, true)
+        addText(
+            content,
+            "Welcome to Easy Earn PK",
+            23f,
+            white,
+            true
+        )
+
         addSpace(content, 5)
-        addText(content, "Welcome back, $name", 17f, white, true)
-        addSpace(content, 20)
 
-        val wallet = LinearLayout(this).apply {
+        addText(
+            content,
+            user?.displayName ?: "Member",
+            15f,
+            green,
+            true
+        )
+
+        addSpace(content, 22)
+
+        val balance = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(22), dp(20), dp(22))
-            background = bg(Color.rgb(12, 47, 79), 20)
+            gravity = Gravity.CENTER
+            setPadding(dp(18), dp(22), dp(18), dp(22))
+            background = bg(panel, 20)
         }
 
-        wallet.addView(text("TOTAL WALLET BALANCE", 13f, grey, true))
-        addSpace(wallet, 12)
-        wallet.addView(text("Rs. 0.00", 31f, green, true))
-        addSpace(wallet, 8)
-        wallet.addView(text("Your balance will appear here.", 12f, grey))
+        addText(balance, "TOTAL WALLET BALANCE", 13f, grey, true)
+            .gravity = Gravity.CENTER
 
-        val wp = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
+        addSpace(balance, 10)
+
+        addText(balance, "Rs. 0.00", 30f, green, true)
+            .gravity = Gravity.CENTER
+
+        content.addView(
+            balance,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(135)
+            )
         )
-        wp.setMargins(0, 0, 0, dp(16))
-        content.addView(wallet, wp)
+
+        addSpace(content, 24)
 
         addText(content, "Quick Access", 20f, white, true)
-        addSpace(content, 8)
+        addSpace(content, 12)
 
-        card(content, "Tasks", "Explore available earning tasks", blue) {
+        addButton(content, "TASKS") {
             comingSoon("Tasks")
         }
 
-        card(content, "Offers", "Discover opportunities and offers", green) {
+        addButton(content, "OFFERS") {
             comingSoon("Offers")
         }
 
-        card(content, "Referrals", "Invite friends — coming soon", blue) {
+        addButton(content, "REFERRALS") {
             comingSoon("Referrals")
         }
 
-        card(content, "Wallet", "Your wallet and transactions", green) {
+        addButton(content, "WALLET") {
             comingSoon("Wallet")
         }
 
-        card(content, "Help & Support", "Get help with your account", blue) {
+        addButton(content, "HELP & SUPPORT") {
             showHelpSupport()
         }
 
-        addSpace(content, 12)
-        addText(content, "Account Status", 18f, white, true)
-        addSpace(content, 5)
-        addText(content, "Your account is connected.", 13f, grey)
-
-        addLegalLinks(content)
-    }
-
-    private fun comingSoon(section: String) {
-        content.removeAllViews()
-
-        addText(content, section, 25f, blue, true)
-        addSpace(content, 15)
-
-        card(
-            content,
-            "$section Coming Soon",
-            "This section will be available in a future update.",
-            green
-        )
-
-        addSpace(content, 12)
-
-        addButton(content, "BACK TO DASHBOARD") {
-            dashboardHome()
-        }
-
-        addLegalLinks(content)
-    }
-
-    private fun showProfile() {
-        content.removeAllViews()
-
-        addText(content, "My Profile", 25f, blue, true)
         addSpace(content, 18)
 
-        card(
-            content,
-            auth.currentUser?.displayName ?: "Member",
-            auth.currentUser?.email ?: "No email",
-            green
+        val status = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(16), dp(16), dp(16))
+            background = bg(panel, 16)
+        }
+
+        addText(status, "ACCOUNT STATUS", 13f, blue, true)
+        addSpace(status, 7)
+        addText(status, "Your account is active", 15f, green, true)
+
+        content.addView(
+            status,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
         )
 
+        addSpace(content, 20)
+
+        addText(
+            content,
+            "Easy Earn PK • Secure & Simple",
+            12f,
+            grey
+        ).gravity = Gravity.CENTER
+    }
+
+    private fun comingSoon(title: String) {
+        content.removeAllViews()
+
+        addText(content, title, 25f, white, true)
         addSpace(content, 15)
 
-        card(
-            content,
-            "Settings",
-            "Account settings and preferences",
-            blue
+        val panelView = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(20), dp(35), dp(20), dp(35))
+            background = bg(panel, 18)
+        }
+
+        addText(panelView, "COMING SOON", 23f, green, true)
+            .gravity = Gravity.CENTER
+
+        addSpace(panelView, 12)
+
+        addText(
+            panelView,
+            "This feature will be available in a future update.",
+            14f,
+            grey
+        ).gravity = Gravity.CENTER
+
+        content.addView(
+            panelView,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
         )
 
-        addButton(content, "HELP & SUPPORT", blue) {
+        addSpace(content, 20)
+
+        addButton(content, "BACK TO HOME", green) {
+            dashboardHome()
+        }
+    }
+        private fun showProfile() {
+        content.removeAllViews()
+
+        val user = auth.currentUser
+
+        addText(content, "My Profile", 25f, white, true)
+        addSpace(content, 20)
+
+        val profileCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(20), dp(18), dp(20))
+            background = bg(panel, 18)
+        }
+
+        addText(profileCard, "ACCOUNT INFORMATION", 13f, blue, true)
+        addSpace(profileCard, 18)
+
+        addText(profileCard, "Name", 12f, grey)
+        addText(
+            profileCard,
+            user?.displayName ?: "Member",
+            17f,
+            white,
+            true
+        )
+
+        addSpace(profileCard, 14)
+
+        addText(profileCard, "Email Address", 12f, grey)
+        addText(
+            profileCard,
+            user?.email ?: "Not available",
+            15f,
+            white
+        )
+
+        addSpace(profileCard, 14)
+
+        addText(profileCard, "Account ID", 12f, grey)
+        addText(
+            profileCard,
+            user?.uid ?: "Not available",
+            11f,
+            grey
+        )
+
+        content.addView(
+            profileCard,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        )
+
+        addSpace(content, 20)
+
+        addButton(content, "HELP & SUPPORT") {
             showHelpSupport()
         }
 
-        addButton(content, "RESET PASSWORD") {
-            val email = auth.currentUser?.email
-
-            if (email == null) {
-                notify("Email address not found")
-            } else {
-                auth.sendPasswordResetEmail(email)
-                    .addOnCompleteListener { task ->
-                        if (task.isSuccessful) {
-                            notify("Password reset email sent")
-                        } else {
-                            notify("Could not send reset email")
-                        }
-                    }
-            }
-        }
-
-        addButton(content, "ABOUT APP", green) {
+        addButton(content, "ABOUT APP") {
             showAbout()
         }
 
-        addButton(content, "LOG OUT") {
-            googleSignInClient.signOut().addOnCompleteListener {
-                auth.signOut()
-                showLogin()
-            }
+        addButton(content, "PRIVACY POLICY") {
+            openWebPage(privacyUrl)
         }
 
-        addLegalLinks(content)
+        addButton(content, "TERMS & CONDITIONS") {
+            openWebPage(termsUrl)
+        }
+
+        addButton(content, "LOG OUT", Color.rgb(180, 55, 65)) {
+            auth.signOut()
+            googleSignInClient.signOut()
+                .addOnCompleteListener {
+                    showLogin()
+                }
+        }
     }
 
     private fun showHelpSupport() {
