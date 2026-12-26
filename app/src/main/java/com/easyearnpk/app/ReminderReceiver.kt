@@ -34,6 +34,7 @@ class ReminderReceiver : BroadcastReceiver() {
             .setAutoCancel(true)
             .build()
         NotificationManagerCompat.from(context).notify((System.currentTimeMillis() % Int.MAX_VALUE).toInt(), notification)
+        LocalReminder.onReminderDelivered(context, intent.getLongExtra("reminder_id", -1L))
     }
 }
 
@@ -41,6 +42,6 @@ class ReminderBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED ||
             intent.action == "android.intent.action.MY_PACKAGE_REPLACED"
-        ) LocalReminder.restore(context)
+        ) { LocalReminder.restore(context); DailyNotificationScheduler.schedule(context) }
     }
 }
