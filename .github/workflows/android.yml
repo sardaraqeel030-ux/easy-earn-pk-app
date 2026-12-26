@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [ "main" ]
   push:
-    branches: [ "main", "life-os-islamic-local", "admin-panel-foundation" ]
+    branches: [ "main", "life-os-islamic-local" ]
   workflow_dispatch:
 
 permissions:
