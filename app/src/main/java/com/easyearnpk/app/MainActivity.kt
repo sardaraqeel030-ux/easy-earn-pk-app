@@ -23,6 +23,8 @@ import android.view.Gravity
 import android.view.View
 import android.widget.*
 import java.util.Calendar
+import org.json.JSONArray
+import org.json.JSONObject
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 
 class MainActivity : Activity() {
@@ -423,11 +425,12 @@ class MainActivity : Activity() {
         addText(content, "Quick Access", 19f, white, true)
         addButton(content, "✓  My Tasks") { showTasks() }
         addButton(content, "▦  Calendar") { showCalendar() }
-        addButton(content, "✎  Notes & Ideas") { comingSoon("Notes") }
-        addButton(content, "☷  Smart Lists") { comingSoon("Smart Lists") }
-        addButton(content, "⏰  Alarms & Reminders") { comingSoon("Alarms & Reminders") }
+        addButton(content, "✎  Notes & Ideas") { showNotes() }
+        addButton(content, "☷  Smart Lists") { showSmartLists() }
+        addButton(content, "✓  Habit Tracker") { showHabits() }
+        addButton(content, "⏰  Alarms & Reminders") { showSettings() }
         addButton(content, "☾  Prayer & Daily Worship") { showPrayer() }
-        addButton(content, "⏰  Alarms & Reminders") { showTasks() }
+        addButton(content, "⏰  My Reminders") { showTasks() }
         addButton(content, "⚙  Settings") { showSettings() }
         addButton(content, "✉  Invite Friends", green) { shareInvite() }
 
@@ -522,7 +525,7 @@ class MainActivity : Activity() {
             val title = titleInput.text.toString().trim()
             if (title.isBlank()) { notify("Please enter a title"); return@addButton }
             if (dueAt <= System.currentTimeMillis()) { notify("Choose a future date and time"); return@addButton }
-            LocalReminder.add(this, title, types[spinner.selectedItemPosition], dueAt)
+            LocalReminder.add(this, title, types[spinner.selectedItemPosition], dueAt, events && types[spinner.selectedItemPosition] == "Birthday")
             notify(if (events) "Event saved and reminder scheduled" else "Task saved and reminder scheduled")
             showPlanner(events)
         }
@@ -532,7 +535,7 @@ class MainActivity : Activity() {
         if (items.isEmpty()) card(content, "Nothing scheduled", "Add your first item above.", green)
         items.forEach { item ->
             val id = item.optLong("id")
-            val whenText = java.text.SimpleDateFormat("EEE, dd MMM • hh:mm a", java.util.Locale.getDefault()).format(java.util.Date(item.optLong("time")))
+            val whenText = java.text.SimpleDateFormat("EEE, dd MMM • hh:mm a", java.util.Locale.getDefault()).format(java.util.Date(LocalReminder.nextTime(item))) + if (item.optBoolean("yearly")) " • Every year" else ""
             card(content, item.optString("title"), item.optString("category") + " • " + whenText, blue)
             val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             val done = button("DONE", green); val delete = button("DELETE", Color.RED)
@@ -543,6 +546,144 @@ class MainActivity : Activity() {
         }
         addButton(content, "BACK TO HOME", green) { dashboardHome() }
     }
+    private fun toolArray(key: String): JSONArray {
+        val raw = getSharedPreferences("life_os_tools", MODE_PRIVATE).getString(key, "[]") ?: "[]"
+        return try { JSONArray(raw) } catch (_: Exception) { JSONArray() }
+    }
+
+    private fun saveToolArray(key: String, data: JSONArray) {
+        getSharedPreferences("life_os_tools", MODE_PRIVATE).edit().putString(key, data.toString()).apply()
+    }
+
+    private fun showNotes() {
+        content.removeAllViews()
+        addText(content, "Notes & Ideas", 25f, white, true)
+        addText(content, "Your notes stay privately on this phone and work offline.", 13f, grey)
+        val title = input("Note title")
+        val body = input("Write your note here").apply {
+            minLines = 3
+            gravity = Gravity.TOP
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+        }
+        content.addView(title); content.addView(body)
+        addButton(content, "SAVE NOTE", green) {
+            val t = title.text.toString().trim()
+            val b = body.text.toString().trim()
+            if (t.isBlank() || b.isBlank()) { notify("Enter a title and note"); return@addButton }
+            val data = toolArray("notes")
+            data.put(JSONObject().put("id", System.currentTimeMillis()).put("title", t).put("body", b).put("updated", System.currentTimeMillis()))
+            saveToolArray("notes", data)
+            showNotes()
+        }
+        addSpace(content, 12); addText(content, "Saved Notes", 18f, white, true)
+        val data = toolArray("notes")
+        if (data.length() == 0) card(content, "No notes yet", "Add your first note above.", green)
+        for (i in data.length()-1 downTo 0) {
+            val item = data.optJSONObject(i) ?: continue
+            card(content, item.optString("title"), item.optString("body"), blue)
+            addButton(content, "DELETE NOTE", Color.RED) {
+                val updated = JSONArray()
+                for (j in 0 until data.length()) if (j != i) updated.put(data.getJSONObject(j))
+                saveToolArray("notes", updated); showNotes()
+            }
+        }
+        addButton(content, "BACK TO HOME", green) { dashboardHome() }
+    }
+
+    private fun showSmartLists() {
+        content.removeAllViews()
+        addText(content, "Smart Lists", 25f, white, true)
+        addText(content, "Create your own lists for shopping, study, books or anything you need.", 13f, grey)
+        val listName = input("New list name")
+        content.addView(listName)
+        addButton(content, "CREATE LIST", green) {
+            val name = listName.text.toString().trim()
+            if (name.isBlank()) { notify("Enter a list name"); return@addButton }
+            val data = toolArray("lists")
+            data.put(JSONObject().put("id", System.currentTimeMillis()).put("name", name).put("items", JSONArray()))
+            saveToolArray("lists", data); showSmartLists()
+        }
+        addSpace(content, 12)
+        val data = toolArray("lists")
+        if (data.length() == 0) card(content, "No lists yet", "Create your first list above.", green)
+        for (i in 0 until data.length()) {
+            val item = data.optJSONObject(i) ?: continue
+            val heading = item.optString("name")
+            addText(content, heading, 18f, green, true)
+            val entries = item.optJSONArray("items") ?: JSONArray()
+            for (j in 0 until entries.length()) {
+                val entry = entries.optJSONObject(j) ?: continue
+                val check = CheckBox(this).apply {
+                    text = entry.optString("text")
+                    setTextColor(white)
+                    buttonTintList = android.content.res.ColorStateList.valueOf(green)
+                    isChecked = entry.optBoolean("done")
+                    setOnCheckedChangeListener { _, checked ->
+                        entry.put("done", checked); item.put("items", entries); data.put(i, item); saveToolArray("lists", data)
+                    }
+                }
+                content.addView(check)
+            }
+            val newItem = input("Add item to $heading")
+            content.addView(newItem)
+            addButton(content, "ADD TO $heading", blue) {
+                val value = newItem.text.toString().trim()
+                if (value.isBlank()) { notify("Enter an item"); return@addButton }
+                entries.put(JSONObject().put("text", value).put("done", false))
+                item.put("items", entries); data.put(i, item); saveToolArray("lists", data); showSmartLists()
+            }
+            addButton(content, "DELETE LIST: $heading", Color.RED) {
+                val updated = JSONArray()
+                for (j in 0 until data.length()) if (j != i) updated.put(data.getJSONObject(j))
+                saveToolArray("lists", updated); showSmartLists()
+            }
+            addSpace(content, 8)
+        }
+        addButton(content, "BACK TO HOME", green) { dashboardHome() }
+    }
+
+    private fun showHabits() {
+        content.removeAllViews()
+        addText(content, "Habit Tracker", 25f, white, true)
+        addText(content, "Build small positive routines. Your check-ins are saved offline.", 13f, grey)
+        val habitName = input("New habit (e.g. Read, exercise, revise)")
+        content.addView(habitName)
+        addButton(content, "ADD HABIT", green) {
+            val name = habitName.text.toString().trim()
+            if (name.isBlank()) { notify("Enter a habit name"); return@addButton }
+            val data = toolArray("habits")
+            data.put(JSONObject().put("id", System.currentTimeMillis()).put("name", name).put("lastDone", ""))
+            saveToolArray("habits", data); showHabits()
+        }
+        val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+        addText(content, "Today's progress", 18f, white, true)
+        val data = toolArray("habits")
+        var completed = 0
+        for (i in 0 until data.length()) if (data.optJSONObject(i)?.optString("lastDone") == today) completed++
+        card(content, "Completed today", "$completed / ${data.length()} habits", green)
+        if (data.length() == 0) card(content, "No habits yet", "Add a habit above to begin.", blue)
+        for (i in 0 until data.length()) {
+            val item = data.optJSONObject(i) ?: continue
+            val check = CheckBox(this).apply {
+                text = item.optString("name")
+                setTextColor(white)
+                buttonTintList = android.content.res.ColorStateList.valueOf(green)
+                isChecked = item.optString("lastDone") == today
+                setOnCheckedChangeListener { _, checked ->
+                    item.put("lastDone", if (checked) today else "")
+                    data.put(i, item); saveToolArray("habits", data); showHabits()
+                }
+            }
+            content.addView(check)
+            addButton(content, "DELETE HABIT", Color.RED) {
+                val updated = JSONArray()
+                for (j in 0 until data.length()) if (j != i) updated.put(data.getJSONObject(j))
+                saveToolArray("habits", updated); showHabits()
+            }
+        }
+        addButton(content, "BACK TO HOME", green) { dashboardHome() }
+    }
+
     private fun comingSoon(title: String) {
         content.removeAllViews()
         addText(content, title, 25f, white, true)
@@ -600,12 +741,48 @@ class MainActivity : Activity() {
         content.removeAllViews()
         addText(content, "SETTINGS", 24f, white, true)
         card(content, "Your Profile", "Name: ${savedName()}\nYour profile is stored locally on this device.", green)
-        card(content, "Notifications", "Allow Life OS notifications in Android settings so your reminders can reach you.")
+        addText(content, "Notification controls", 18f, white, true)
+        val taskSwitch = Switch(this).apply {
+            text = "Task and event reminders"
+            setTextColor(white)
+            isChecked = LocalReminder.notificationsEnabled(this@MainActivity)
+            setOnCheckedChangeListener { _, checked ->
+                LocalReminder.setNotificationsEnabled(this@MainActivity, checked)
+                notify(if (checked) "Task reminders enabled" else "Task reminders paused")
+            }
+        }
+        content.addView(taskSwitch)
+        val prayerSwitch = Switch(this).apply {
+            text = "Five daily prayer reminders"
+            setTextColor(white)
+            isChecked = DailyNotificationScheduler.enabled(this@MainActivity, "prayers")
+            setOnCheckedChangeListener { _, checked -> DailyNotificationScheduler.setEnabled(this@MainActivity, "prayers", checked) }
+        }
+        content.addView(prayerSwitch)
+        val morningSwitch = Switch(this).apply {
+            text = "Daily morning Islamic message"
+            setTextColor(white)
+            isChecked = DailyNotificationScheduler.enabled(this@MainActivity, "morning")
+            setOnCheckedChangeListener { _, checked -> DailyNotificationScheduler.setEnabled(this@MainActivity, "morning", checked) }
+        }
+        content.addView(morningSwitch)
+        addButton(content, "OPEN PHONE NOTIFICATION SETTINGS") { openNotificationSettings() }
         addButton(content, "INVITE FRIENDS", green) { shareInvite() }
         addButton(content, "HELP & SUPPORT") { showHelpSupport() }
         addButton(content, "PRIVACY POLICY") { openWebPage(privacyUrl) }
         addButton(content, "TERMS & CONDITIONS") { openWebPage(termsUrl) }
         addButton(content, "BACK TO HOME", green) { dashboardHome() }
+    }
+
+    private fun openNotificationSettings() {
+        try {
+            val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)
+            } else {
+                Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+            }
+            startActivity(intent)
+        } catch (_: Exception) { notify("Notification settings could not be opened") }
     }
 
     private fun showPrayer() {
