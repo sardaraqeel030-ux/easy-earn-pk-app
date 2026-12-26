@@ -97,7 +97,7 @@ class FloatingSpeedService : Service() {
         ).apply {
             gravity = Gravity.TOP or Gravity.END
             x = dp(12)
-            y = dp(100)
+            y = dp(36)
         }
         label.setOnTouchListener(object : View.OnTouchListener {
             private var startX = 0
