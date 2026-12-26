@@ -892,7 +892,7 @@ class MainActivity : Activity() {
             }
         }
         content.addView(speedSwitch)
-        addText(content, "Live download ↓ and upload ↑ speed appears in your phone notification bar. It measures total device network traffic.", 12f, grey)
+        addText(content, "Live download ↓ and upload ↑ speed appears inside the ongoing notification. Android keeps the small status-bar notification icon static; apps cannot replace it with changing speed digits.", 12f, grey)
         val morningSwitch = Switch(this).apply {
             text = "Daily morning Islamic message"
             setTextColor(white)
