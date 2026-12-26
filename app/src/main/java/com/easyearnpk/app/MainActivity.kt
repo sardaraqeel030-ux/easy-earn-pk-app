@@ -252,7 +252,7 @@ class MainActivity : Activity() {
         addText(page, "Welcome to Life OS", 18f, green, true).gravity = Gravity.CENTER
         addText(page, "Your Islamic daily planner — simple, private and works offline.", 14f, grey).gravity = Gravity.CENTER
         addSpace(page, 22)
-        val name = input("Enter your name").apply { inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PERSON_NAME }
+        val name = input("Enter your name or admin email").apply { inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PERSON_NAME }
         page.addView(name)
         addButton(page, "CONTINUE", green) {
             val value = name.text.toString().trim()
@@ -869,14 +869,21 @@ class MainActivity : Activity() {
         isHomeScreen = false
         addText(content, "MY PROFILE", 24f, white, true)
         card(content, "Your Profile", "Name: ${savedName()}\nLocal profile • Works offline", green)
-        addButton(content, "EDIT NAME") {
-            val field = input("Your name").apply { setText(savedName()) }
+        addButton(content, "EDIT NAME / ADMIN EMAIL") {
+            val field = input("Your name or admin email").apply { setText(savedName()) }
             content.addView(field, 0)
-            addButton(content, "SAVE NAME") {
+            addButton(content, "SAVE", green) {
                 val value = field.text.toString().trim()
                 if (value.isBlank()) notify("Please enter your name")
-                else { getSharedPreferences("life_os_profile", MODE_PRIVATE).edit().putString("name", value).apply(); showProfile() }
+                else {
+                    getSharedPreferences("life_os_profile", MODE_PRIVATE).edit().putString("name", value).apply()
+                    showProfile()
+                    notify("Profile updated")
+                }
             }
+        }
+        if (isAdminEmail()) {
+            addButton(content, "ADMIN PANEL", green) { showAdminPanel() }
         }
         addButton(content, "INVITE YOUR FRIEND", green) { shareInvite() }
         addButton(content, "HELP & SUPPORT") { showHelpSupport() }
@@ -884,6 +891,29 @@ class MainActivity : Activity() {
         addButton(content, "SETTINGS") { showSettings() }
         addButton(content, "RESET PROFILE", Color.RED) { getSharedPreferences("life_os_profile", MODE_PRIVATE).edit().clear().apply(); showLogin() }
     }
+    private fun isAdminEmail(): Boolean =
+        savedName().trim().equals("sardaraqeel030@gmail.com", ignoreCase = true)
+
+    private fun showAdminPanel() {
+        content.removeAllViews()
+        isHomeScreen = false
+        if (!isAdminEmail()) {
+            addText(content, "Access denied", 24f, white, true)
+            addButton(content, "BACK TO HOME", green) { dashboardHome() }
+            return
+        }
+        addText(content, "ADMIN PANEL", 25f, white, true)
+        card(content, "Admin account", "sardaraqeel030@gmail.com", green)
+        card(
+            content,
+            "User management setup",
+            "یہ ابتدائی ایڈمن پینل ہے۔ موجودہ ایپ آف لائن پروفائل استعمال کرتی ہے، اس لیے ابھی دوسرے فونز کے صارفین کی فہرست یا انہیں ریموٹ نوٹیفکیشن بھیجنا فعال نہیں ہے۔ اس کے لیے محفوظ آن لائن لاگ اِن، صارف کی رضامندی، ڈیٹابیس اور محفوظ نوٹیفکیشن سرور درکار ہوگا۔",
+            blue
+        )
+        addButton(content, "BACK TO PROFILE", green) { showProfile() }
+        addButton(content, "BACK TO HOME") { dashboardHome() }
+    }
+
     private fun shareInvite() {
         val downloadUrl = "https://github.com/sardaraqeel030-ux/easy-earn-pk-app/releases/latest/download/Life-OS.apk"
         val message = "Join me on Life OS!\n\nDownload the app here:\n$downloadUrl\n\nInstall Life OS and explore its features."
