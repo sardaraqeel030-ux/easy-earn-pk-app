@@ -22,6 +22,14 @@
           }
         },
         {
+          "client_id": "832637345105-m0bvf81e28c8ujusfdmc1d98noo09ib4.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.easyearnpk.app",
+            "certificate_hash": "ea3ff30e9b8dee9c1f7d3b3d9dfdc7c82093a13e"
+          }
+        },
+        {
           "client_id": "832637345105-vssvo5fu179qmch6mml7a57k6tcn8feg.apps.googleusercontent.com",
           "client_type": 3
         }
