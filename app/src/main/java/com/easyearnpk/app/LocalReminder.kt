@@ -28,10 +28,10 @@ object LocalReminder {
             .edit().putString(KEY_ITEMS, array.toString()).apply()
     }
 
-    fun add(context: Context, title: String, category: String, time: Long) {
+    fun add(context: Context, title: String, category: String, time: Long, yearly: Boolean = false) {
         val item = JSONObject().put("id", System.currentTimeMillis())
             .put("title", title).put("category", category).put("time", time)
-            .put("done", false)
+            .put("yearly", yearly).put("done", false)
         val items = all(context)
         items.add(item)
         saveAll(context, items)
@@ -51,13 +51,42 @@ object LocalReminder {
         cancel(context, id)
     }
 
+    fun notificationsEnabled(context: Context): Boolean = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("notifications_enabled", true)
+
+    fun setNotificationsEnabled(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("notifications_enabled", enabled).apply()
+        if (enabled) restore(context) else all(context).forEach { cancel(context, it.optLong("id")) }
+    }
+
+    fun nextTime(item: JSONObject): Long {
+        val original = item.optLong("time")
+        if (!item.optBoolean("yearly")) return original
+        val saved = java.util.Calendar.getInstance().apply { timeInMillis = original }
+        val next = java.util.Calendar.getInstance().apply {
+            set(java.util.Calendar.MONTH, saved.get(java.util.Calendar.MONTH))
+            set(java.util.Calendar.DAY_OF_MONTH, saved.get(java.util.Calendar.DAY_OF_MONTH))
+            set(java.util.Calendar.HOUR_OF_DAY, saved.get(java.util.Calendar.HOUR_OF_DAY))
+            set(java.util.Calendar.MINUTE, saved.get(java.util.Calendar.MINUTE))
+            set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
+            if (timeInMillis <= System.currentTimeMillis()) add(java.util.Calendar.YEAR, 1)
+        }
+        return next.timeInMillis
+    }
+
+    fun onReminderDelivered(context: Context, id: Long) {
+        val item = all(context).firstOrNull { it.optLong("id") == id } ?: return
+        if (item.optBoolean("yearly") && !item.optBoolean("done")) schedule(context, item)
+    }
+
     fun schedule(context: Context, item: JSONObject) {
+        if (!notificationsEnabled(context)) return
         val id = item.optLong("id")
-        val at = item.optLong("time")
+        val at = nextTime(item)
         if (at <= System.currentTimeMillis()) return
         val intent = Intent(context, ReminderReceiver::class.java)
             .putExtra("title", item.optString("title"))
             .putExtra("category", item.optString("category"))
+            .putExtra("reminder_id", id)
         val pending = PendingIntent.getBroadcast(
             context, id.hashCode(), intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -76,6 +105,6 @@ object LocalReminder {
     }
 
     fun restore(context: Context) {
-        all(context).filter { !it.optBoolean("done") }.forEach { schedule(context, it) }
+        if (notificationsEnabled(context)) all(context).filter { !it.optBoolean("done") }.forEach { schedule(context, it) }
     }
 }
