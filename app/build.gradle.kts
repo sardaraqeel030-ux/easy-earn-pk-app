@@ -28,7 +28,10 @@ android {
 
 dependencies {
     implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
+
+    // Firebase Authentication
     implementation("com.google.firebase:firebase-auth")
-    implementation("com.google.android.gms:play-services-auth:21.3.0")
-    implementation("androidx.core:core-splashscreen:1.0.1")
+
+    // Cloud Firestore Database
+    implementation("com.google.firebase:firebase-firestore")
 }
