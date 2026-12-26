@@ -31,7 +31,8 @@ dependencies {
 
     // Google Sign-In
 
-    // Splash Screen
+    // AndroidX Core: notifications, permissions and splash screen
+    implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.core:core-splashscreen:1.0.1")
 
     // Cloud Firestore Database
