@@ -723,7 +723,7 @@ class MainActivity : Activity() {
             showPlanner(events)
         }
         addSpace(content, 14); addText(content, if (events) "Upcoming Events" else "Your Tasks", 19f, white, true)
-        val eventKinds = listOf("Birthday", "Exam", "Appointment", "Meeting", "Family Event")
+        val eventKinds = listOf("Birthday", "School", "College", "Exam", "Appointment", "Meeting", "Family Event", "Other")
         val items = LocalReminder.all(this).filter { (if (events) it.optString("category") in eventKinds else it.optString("category") !in eventKinds) && !it.optBoolean("done") }.sortedBy { it.optLong("time") }
         if (items.isEmpty()) card(content, "Nothing scheduled", "Add your first item above.", green)
         items.forEach { item ->
