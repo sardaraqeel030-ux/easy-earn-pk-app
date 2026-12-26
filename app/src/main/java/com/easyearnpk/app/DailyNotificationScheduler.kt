@@ -208,7 +208,7 @@ object DailyNotificationScheduler {
         )
         val index = (date.get(Calendar.DAY_OF_YEAR) - 1) % pool.size
         val item = pool[index]
-        return Pair(if (name.isBlank()) item.first else "السلام علیکم، " + name + "!", item.second)
+        return Pair(item.first, item.second)
     }
 }
 
