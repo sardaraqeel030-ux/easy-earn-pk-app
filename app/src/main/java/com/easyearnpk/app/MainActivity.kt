@@ -496,7 +496,7 @@ class MainActivity : Activity() {
         setContentView(root)
 
         navItem(nav, "Home") { dashboardHome() }
-        navItem(nav, "Tasks") { no task yet("Tasks") }
+        navItem(nav, "Tasks") { comingSoon("Tasks") }
         navItem(nav, "Wallet") { showWallet() }
         navItem(nav, "Profile") { showProfile() }
 
@@ -584,7 +584,7 @@ class MainActivity : Activity() {
         parent: LinearLayout,
         heading: String,
         description: String,
-        accent: Int = neon blue
+        accent: Int = blue
     ) {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -655,7 +655,7 @@ class MainActivity : Activity() {
         addText(content, "Illustrative points display only", 13f, grey)
         addSpace(content, 18)
 
-        card(content, "Available  pkr", "pkr", neon blue)
+        card(content, "Available  pkr", "pkr", blue)
         card(
             content,
             "Important Information",
@@ -679,7 +679,7 @@ class MainActivity : Activity() {
             "Name: ${user?.displayName ?: "User"}\nEmail: ${user?.email ?: "Not available"}\nUser ID: ${user?.uid ?: "Not available"}"
         )
 
-        autton(content, "HELP & SUPPORT") { showHelpSupport() }
+        addButton(content, "HELP & SUPPORT") { showHelpSupport() }
         addButton(content, "ABOUT APP") { showAbout() }
         addButton(content, "PRIVACY POLICY") { openWebPage(privacyUrl) }
         addButton(content, "TERMS & CONDITIONS") { openWebPage(termsUrl) }
