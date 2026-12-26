@@ -1,5 +1,6 @@
 package com.easyearnpk.app
 import android.app.Activity
+import android.app.AlertDialog
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.app.NotificationChannel
@@ -391,52 +392,129 @@ class MainActivity : Activity() {
 
     private fun dashboardHome() {
         content.removeAllViews()
-        val name = savedName().substringBefore(" ").ifBlank { "there" }
-        val today = java.text.SimpleDateFormat(
-            "EEEE, dd MMMM", java.util.Locale.getDefault()
-        ).format(java.util.Date())
+        val name = savedName().substringBefore(" ").ifBlank { "دوست" }
+        val today = java.text.SimpleDateFormat("EEEE، dd MMMM", java.util.Locale.getDefault()).format(java.util.Date())
+        val all = LocalReminder.all(this)
+        val openItems = all.filter { !it.optBoolean("done") }.sortedBy { LocalReminder.nextTime(it) }
+        val eventKinds = listOf("Birthday", "School", "College", "Exam", "Appointment", "Meeting", "Family Event", "Other")
+        val taskCount = openItems.count { it.optString("category") !in eventKinds }
+        val eventCount = openItems.size - taskCount
+        val todayKey = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+        val habits = toolArray("habits")
+        var habitDone = 0
+        for (i in 0 until habits.length()) if (habits.optJSONObject(i)?.optString("lastDone") == todayKey) habitDone++
 
-        addText(content, "Life OS", 29f, white, true)
-        addText(content, "Your faith, day and goals — in one place.", 12f, grey)
-        addSpace(content, 18)
+        addText(content, "LIFE OS", 13f, green, true)
+        addText(content, "Assalamu Alaikum, $name 👋", 25f, white, true)
+        addText(content, today, 13f, grey)
+        addSpace(content, 14)
 
-        val welcome = LinearLayout(this).apply {
+        val hero = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(17), dp(18), dp(17), dp(18))
-            background = bg(Color.rgb(13, 55, 95), 20)
+            setPadding(dp(18), dp(20), dp(18), dp(20))
+            background = bg(Color.rgb(13, 55, 95), 22)
         }
-        addText(welcome, "Assalamu Alaikum, $name!", 22f, white, true)
-        addSpace(welcome, 5)
-        addText(welcome, today, 13f, Color.rgb(120, 220, 255))
-        addText(welcome, "Let's make today simple and organized.", 13f, grey)
-        content.addView(welcome)
+        addText(hero, "Your day, beautifully organized", 19f, white, true)
+        addSpace(hero, 6)
+        addText(hero, "اپنے دن کو نماز، ترجیحات اور اچھی عادتوں کے ساتھ ترتیب دیں۔", 14f, Color.rgb(190, 220, 240))
+        addSpace(hero, 12)
+        addButton(hero, "☾  Prayer Times & Worship", green) { showPrayer() }
+        content.addView(hero)
         addSpace(content, 16)
 
-        addButton(content, "☾  Prayer Times & Reminders", green) { showPrayer() }
-        addSpace(content, 8)
+        addText(content, "TODAY AT A GLANCE", 12f, green, true)
+        val stats = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        fun statCard(label: String, value: String, accent: Int) {
+            val tile = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(dp(8), dp(13), dp(8), dp(13))
+                background = bg(panel, 15)
+            }
+            addText(tile, value, 23f, accent, true).gravity = Gravity.CENTER
+            addText(tile, label, 11f, grey, true).gravity = Gravity.CENTER
+            stats.addView(tile, LinearLayout.LayoutParams(0, dp(78), 1f).apply { setMargins(dp(3), dp(7), dp(3), dp(7)) })
+        }
+        statCard("Tasks", taskCount.toString(), blue)
+        statCard("Events", eventCount.toString(), green)
+        statCard("Habits", "$habitDone/${habits.length()}", Color.rgb(190, 145, 255))
+        content.addView(stats)
 
-        addText(content, "Your Day at a Glance", 19f, white, true)
-        addSpace(content, 7)
-        card(content, "Tasks", "Your daily tasks will appear here.", blue)
-        card(content, "Upcoming Reminders", "No reminders have been added yet.", green)
-        card(content, "Calendar", "Plan your day and keep important dates together.", Color.rgb(175, 120, 255))
+        addText(content, "UP NEXT", 18f, white, true)
+        if (openItems.isEmpty()) {
+            card(content, "Your schedule is clear", "Add a task, appointment or important event to get started.", green)
+        } else {
+            openItems.take(3).forEach { item ->
+                val date = java.text.SimpleDateFormat("EEE, dd MMM • hh:mm a", java.util.Locale.getDefault()).format(java.util.Date(LocalReminder.nextTime(item)))
+                card(content, item.optString("title"), item.optString("category") + "  •  " + date + if (item.optBoolean("yearly")) "  •  Every year" else "", blue)
+            }
+        }
+        addButton(content, "VIEW ALL TASKS & EVENTS", blue) { showTasks() }
 
         addSpace(content, 12)
-        addText(content, "Quick Access", 19f, white, true)
-        addButton(content, "✓  My Tasks") { showTasks() }
-        addButton(content, "▦  Calendar") { showCalendar() }
+        addText(content, "YOUR SPACE", 12f, green, true)
+        addButton(content, "✓  Tasks & Daily Planner") { showTasks() }
+        addButton(content, "▦  Calendar & Important Dates") { showCalendar() }
         addButton(content, "✎  Notes & Ideas") { showNotes() }
         addButton(content, "☷  Smart Lists") { showSmartLists() }
-        addButton(content, "✓  Habit Tracker") { showHabits() }
-        addButton(content, "⏰  Alarms & Reminders") { showSettings() }
-        addButton(content, "☾  Prayer & Daily Worship") { showPrayer() }
-        addButton(content, "⏰  My Reminders") { showTasks() }
-        addButton(content, "⚙  Settings") { showSettings() }
+        addButton(content, "◉  Habit Tracker") { showHabits() }
+        addButton(content, "⏰  Reminders & Notifications") { showSettings() }
+        addButton(content, "⌕  Search Everything") { showGlobalSearch() }
+        addButton(content, "↗  Export My Backup") { exportBackup() }
         addButton(content, "✉  Invite Friends", green) { shareInvite() }
-
         addSpace(content, 10)
-        card(content, "Life OS", "Smart • Simple • Organized", green)
+        card(content, "A gentle reminder", "ہر دن ایک نیا موقع ہے؛ چھوٹے اچھے قدم مستقل مزاجی سے اٹھائیں۔", green)
+        addText(content, "PRIVATE • OFFLINE • SIMPLE", 10f, grey, true).gravity = Gravity.CENTER
         addText(content, "Built by Kinetix Digital", 11f, grey).gravity = Gravity.CENTER
+    }
+
+    private fun showGlobalSearch() {
+        val field = input("Search tasks, events, notes and lists")
+        AlertDialog.Builder(this)
+            .setTitle("Search Life OS")
+            .setView(field)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("SEARCH") { _, _ ->
+                val query = field.text.toString().trim()
+                if (query.isBlank()) { notify("Enter a search word"); return@setPositiveButton }
+                val matches = mutableListOf<String>()
+                LocalReminder.all(this).filter { it.optString("title").contains(query, true) || it.optString("category").contains(query, true) }
+                    .forEach { matches.add("• ${it.optString("title")} — ${it.optString("category")}") }
+                val notes = toolArray("notes")
+                for (i in 0 until notes.length()) {
+                    val item = notes.optJSONObject(i) ?: continue
+                    if (item.optString("title").contains(query, true) || item.optString("body").contains(query, true))
+                        matches.add("• Note: ${item.optString("title")}")
+                }
+                val lists = toolArray("lists")
+                for (i in 0 until lists.length()) {
+                    val item = lists.optJSONObject(i) ?: continue
+                    if (item.optString("name").contains(query, true)) matches.add("• List: ${item.optString("name")}")
+                    val entries = item.optJSONArray("items") ?: JSONArray()
+                    for (j in 0 until entries.length()) if (entries.optJSONObject(j)?.optString("text")?.contains(query, true) == true)
+                        matches.add("• ${item.optString("name")}: ${entries.optJSONObject(j)?.optString("text")}")
+                }
+                AlertDialog.Builder(this).setTitle("Search results")
+                    .setMessage(if (matches.isEmpty()) "No matches found." else matches.joinToString("\n"))
+                    .setPositiveButton("OK", null).show()
+            }.show()
+    }
+
+    private fun exportBackup() {
+        val backup = JSONObject()
+            .put("app", "Life OS")
+            .put("exportedAt", System.currentTimeMillis())
+            .put("profile", JSONObject().put("name", savedName()))
+            .put("reminders", JSONArray().also { array -> LocalReminder.all(this).forEach { array.put(it) } })
+            .put("notes", toolArray("notes"))
+            .put("lists", toolArray("lists"))
+            .put("habits", toolArray("habits"))
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, "Life OS Backup")
+            putExtra(Intent.EXTRA_TEXT, backup.toString(2))
+        }
+        startActivity(Intent.createChooser(send, "Save or share your Life OS backup"))
     }
 
     private fun createReminderChannel() {
