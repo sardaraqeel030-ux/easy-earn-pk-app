@@ -164,10 +164,12 @@ class MainActivity : Activity() {
     }
 
     private fun bg(color: Int, radius: Int = 18): GradientDrawable =
-        GradientDrawable().apply {
-            setColor(color)
+        GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            intArrayOf(Color.rgb(12, 31, 63), color, Color.rgb(8, 20, 43))
+        ).apply {
             cornerRadius = dp(radius).toFloat()
-            setStroke(dp(1), Color.rgb(37, 75, 115))
+            setStroke(dp(1), Color.rgb(0, 190, 255))
         }
 
     private fun text(
@@ -206,6 +208,8 @@ class MainActivity : Activity() {
             setTextColor(white)
             gravity = Gravity.CENTER
             background = bg(color, 14)
+            elevation = dp(7).toFloat()
+            setShadowLayer(dp(7).toFloat(), 0f, 0f, Color.argb(90, 0, 170, 255))
             setPadding(dp(12), dp(15), dp(12), dp(15))
         }
 
@@ -294,7 +298,10 @@ class MainActivity : Activity() {
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(22), dp(24), dp(22), dp(24))
-            setBackgroundColor(navy)
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(5, 12, 31), Color.rgb(10, 29, 59), Color.rgb(4, 10, 25))
+            )
         }
         val scroll = ScrollView(this)
         scroll.addView(page)
@@ -305,6 +312,7 @@ class MainActivity : Activity() {
     private fun brand(parent: LinearLayout, subtitle: String) {
         val logo = text("EASY EARN PK", 27f, blue, true).apply {
             gravity = Gravity.CENTER
+            setShadowLayer(dp(14).toFloat(), 0f, 0f, Color.rgb(0, 170, 255))
         }
         parent.addView(logo)
 
@@ -617,8 +625,9 @@ class MainActivity : Activity() {
         addText(content, "Quick Access", 20f, white, true)
         addButton(content, "TASKS") { comingSoon("Tasks") }
         addButton(content, "OFFERS") { comingSoon("Offers") }
-        addButton(content, "REFERRALS") { comingSoon("Referrals") }
+        addButton(content, "✦ INVITE YOUR FRIEND ✦", green) { shareInvite() }
         addButton(content, "WALLET") { showWallet() }
+        addButton(content, "SETTINGS") { showSettings() }
         addButton(content, "HELP & SUPPORT") { showHelpSupport() }
 
         if (isAdmin()) {
@@ -666,6 +675,8 @@ class MainActivity : Activity() {
             "Name: ${user?.displayName ?: "User"}\nEmail: ${user?.email ?: "Not available"}\nUser ID: ${user?.uid ?: "Not available"}"
         )
 
+        addButton(content, "SETTINGS", green) { showSettings() }
+        addButton(content, "✦ INVITE YOUR FRIEND ✦") { shareInvite() }
         addButton(content, "HELP & SUPPORT") { showHelpSupport() }
         addButton(content, "ABOUT APP") { showAbout() }
         addButton(content, "PRIVACY POLICY") { openWebPage(privacyUrl) }
@@ -674,6 +685,54 @@ class MainActivity : Activity() {
             auth.signOut()
             googleSignInClient.signOut().addOnCompleteListener { showLogin() }
         }
+    }
+
+
+    private fun shareInvite() {
+        val message = "Join me on Easy Earn PK! Explore the app and its features."
+        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, "Easy Earn PK")
+            putExtra(Intent.EXTRA_TEXT, message)
+        }
+        startActivity(Intent.createChooser(sendIntent, "Invite a friend"))
+    }
+
+    private fun showSettings() {
+        content.removeAllViews()
+        addText(content, "APP SETTINGS", 24f, white, true)
+        addText(content, "Manage your account and app preferences.", 14f, grey)
+        addSpace(content, 14)
+
+        val user = auth.currentUser
+        card(
+            content,
+            "Account Settings",
+            "Name: ${user?.displayName ?: "User"}\nEmail: ${user?.email ?: "Not available"}"
+        )
+
+        addButton(content, "SEND PASSWORD RESET EMAIL") {
+            val address = auth.currentUser?.email
+            if (address.isNullOrBlank()) {
+                notify("No email address is linked to this account")
+            } else {
+                auth.sendPasswordResetEmail(address)
+                    .addOnCompleteListener { task ->
+                        if (task.isSuccessful) notify("Password reset email sent to $address")
+                        else notify(task.exception?.localizedMessage ?: "Unable to send reset email")
+                    }
+            }
+        }
+
+        card(content, "App Appearance", "Neon dark theme is active.", green)
+        card(content, "Notifications", "Push notification controls are not available in this version yet.")
+        addButton(content, "INVITE YOUR FRIEND", green) { shareInvite() }
+        addButton(content, "HELP & SUPPORT") { showHelpSupport() }
+        addButton(content, "PRIVACY POLICY") { openWebPage(privacyUrl) }
+        addButton(content, "TERMS & CONDITIONS") { openWebPage(termsUrl) }
+        addButton(content, "ABOUT APP") { showAbout() }
+        addButton(content, "BACK TO PROFILE") { showProfile() }
+        addButton(content, "BACK TO HOME", green) { dashboardHome() }
     }
 
     private fun showHelpSupport() {
