@@ -22,17 +22,12 @@ import androidx.core.graphics.drawable.IconCompat
 import java.util.Locale
 
 /**
- * Ongoing device-wide internet speed indicator.
+ * Ongoing device-wide download speed indicator.
  * TrafficStats reports total device traffic, not only Life OS traffic.
- *
- * The status-bar notification icon is rendered dynamically as compact
- * download-speed text (for example, 31K). The notification itself keeps
- * the complete download/upload values.
  */
 class InternetSpeedService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private var lastRx = TrafficStats.getTotalRxBytes()
-    private var lastTx = TrafficStats.getTotalTxBytes()
     private var lastAt = System.currentTimeMillis()
 
     private val updateTask = object : Runnable {
@@ -45,7 +40,7 @@ class InternetSpeedService : Service() {
     override fun onCreate() {
         super.onCreate()
         createChannel()
-        startAsForeground(buildNotification("↓ 0 KB/s     ↑ 0 KB/s", "0"))
+        startAsForeground(buildNotification("0 KB/s", "0", "KB/s"))
         handler.post(updateTask)
     }
 
@@ -75,10 +70,10 @@ class InternetSpeedService : Service() {
             manager.createNotificationChannel(
                 NotificationChannel(
                     CHANNEL_ID,
-                    "Internet speed meter",
+                    "Internet download speed",
                     NotificationManager.IMPORTANCE_LOW
                 ).apply {
-                    description = "Shows live device internet download and upload speed"
+                    description = "Shows live device download speed"
                     setShowBadge(false)
                 }
             )
@@ -88,74 +83,106 @@ class InternetSpeedService : Service() {
     private fun updateSpeedNotification() {
         val now = System.currentTimeMillis()
         val rx = TrafficStats.getTotalRxBytes()
-        val tx = TrafficStats.getTotalTxBytes()
         val elapsed = ((now - lastAt).coerceAtLeast(1L)) / 1000.0
-        val down = if (rx >= 0L && lastRx >= 0L) ((rx - lastRx).coerceAtLeast(0L) / elapsed) else 0.0
-        val up = if (tx >= 0L && lastTx >= 0L) ((tx - lastTx).coerceAtLeast(0L) / elapsed) else 0.0
+        val down = if (rx >= 0L && lastRx >= 0L) {
+            (rx - lastRx).coerceAtLeast(0L) / elapsed
+        } else {
+            0.0
+        }
         lastRx = rx
-        lastTx = tx
         lastAt = now
 
-        val text = "↓ ${formatRate(down)}     ↑ ${formatRate(up)}"
+        val fullRate = formatRate(down)
+        val (number, unit) = formatStatusBarRate(down)
         getSystemService(NotificationManager::class.java).notify(
             NOTIFICATION_ID,
-            buildNotification(text, formatStatusBarRate(down))
+            buildNotification(fullRate, number, unit)
         )
     }
 
     private fun formatRate(bytesPerSecond: Double): String {
         return when {
             bytesPerSecond >= 1024.0 * 1024.0 ->
-                String.format(Locale.US, "%.2f MB/s", bytesPerSecond / (1024.0 * 1024.0))
+                String.format(Locale.US, "%.1f MB/s", bytesPerSecond / (1024.0 * 1024.0))
             bytesPerSecond >= 1024.0 ->
-                String.format(Locale.US, "%.1f KB/s", bytesPerSecond / 1024.0)
-            else -> String.format(Locale.US, "%.0f B/s", bytesPerSecond.coerceAtLeast(0.0))
+                String.format(Locale.US, "%.0f KB/s", bytesPerSecond / 1024.0)
+            else ->
+                String.format(Locale.US, "%.0f B/s", bytesPerSecond.coerceAtLeast(0.0))
         }
     }
 
     /**
-     * Keep the status-bar label short enough for the small notification slot:
-     * 31K means 31 KB/s, 1.2M means 1.2 MB/s.
+     * Split the status-bar label into a large value and a smaller unit line.
+     * Examples: 31 / KB/s, 1.2 / MB/s.
      */
-    private fun formatStatusBarRate(bytesPerSecond: Double): String {
+    private fun formatStatusBarRate(bytesPerSecond: Double): Pair<String, String> {
         return when {
             bytesPerSecond >= 1024.0 * 1024.0 ->
-                String.format(Locale.US, "%.1fM", bytesPerSecond / (1024.0 * 1024.0))
+                Pair(
+                    String.format(Locale.US, "%.1f", bytesPerSecond / (1024.0 * 1024.0)),
+                    "MB/s"
+                )
             bytesPerSecond >= 1024.0 ->
-                String.format(Locale.US, "%.0fK", bytesPerSecond / 1024.0)
+                Pair(String.format(Locale.US, "%.0f", bytesPerSecond / 1024.0), "KB/s")
             else ->
-                String.format(Locale.US, "%.0f", bytesPerSecond.coerceAtLeast(0.0))
+                Pair(String.format(Locale.US, "%.0f", bytesPerSecond.coerceAtLeast(0.0)), "B/s")
         }
     }
 
     /**
-     * Android 6+ allows a bitmap-backed small notification icon. We draw
-     * compact text into that icon so System UI can show changing digits in
-     * the notification-icon position without an overlay permission.
+     * Draw a two-line, bitmap-backed small notification icon:
+     * larger speed value on top and its unit underneath.
      */
-    private fun createSpeedStatusIcon(label: String): IconCompat {
+    private fun createSpeedStatusIcon(number: String, unit: String): IconCompat {
         val density = resources.displayMetrics.density
-        val size = (24f * density).toInt().coerceAtLeast(24)
+        // A little extra source resolution helps the two lines remain crisp
+        // when Android scales the small icon into the status-bar slot.
+        val size = (32f * density).toInt().coerceAtLeast(32)
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+
+        val numberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
             textAlign = Paint.Align.CENTER
             typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
-            textSize = size * 0.48f
+            textSize = size * 0.52f
+        }
+        while (numberPaint.measureText(number) > size * 0.96f &&
+            numberPaint.textSize > size * 0.34f
+        ) {
+            numberPaint.textSize -= size * 0.025f
         }
 
-        while (paint.measureText(label) > size * 0.94f && paint.textSize > size * 0.28f) {
-            paint.textSize -= size * 0.025f
+        val unitPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            textAlign = Paint.Align.CENTER
+            typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
+            textSize = size * 0.25f
+        }
+        while (unitPaint.measureText(unit) > size * 0.96f &&
+            unitPaint.textSize > size * 0.17f
+        ) {
+            unitPaint.textSize -= size * 0.01f
         }
 
-        val metrics = paint.fontMetrics
-        val baseline = size / 2f - (metrics.ascent + metrics.descent) / 2f
-        canvas.drawText(label, size / 2f, baseline, paint)
+        val numberMetrics = numberPaint.fontMetrics
+        val numberBaseline = size * 0.43f -
+            (numberMetrics.ascent + numberMetrics.descent) / 2f
+        val unitMetrics = unitPaint.fontMetrics
+        val unitBaseline = size * 0.79f -
+            (unitMetrics.ascent + unitMetrics.descent) / 2f
+
+        canvas.drawText(number, size / 2f, numberBaseline, numberPaint)
+        canvas.drawText(unit, size / 2f, unitBaseline, unitPaint)
+
         return IconCompat.createWithBitmap(bitmap)
     }
 
-    private fun buildNotification(speed: String, statusBarRate: String): Notification {
+    private fun buildNotification(
+        fullRate: String,
+        statusBarNumber: String,
+        statusBarUnit: String
+    ): Notification {
         val openApp = PendingIntent.getActivity(
             this,
             4102,
@@ -169,13 +196,13 @@ class InternetSpeedService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(createSpeedStatusIcon(statusBarRate))
-            .setContentTitle("Internet speed • $speed")
-            .setContentText("Download and upload speed • Live")
+            .setSmallIcon(createSpeedStatusIcon(statusBarNumber, statusBarUnit))
+            .setContentTitle("Download speed • $fullRate")
+            .setContentText("Live incoming internet speed")
             .setStyle(
                 NotificationCompat.BigTextStyle()
-                    .setBigContentTitle("Internet speed • Life OS")
-                    .bigText("$speed\\nDownload: ${speed.substringAfter("↓ ").substringBefore("     ↑ ")}\\nUpload: ${speed.substringAfter("↑ ")}\\nLive device-wide network speed")
+                    .setBigContentTitle("Internet download speed • Life OS")
+                    .bigText("Download: $fullRate\\nLive device-wide incoming network speed")
             )
             .setContentIntent(openApp)
             .addAction(0, "Stop", stopService)
