@@ -32,7 +32,9 @@ class MainActivity : Activity() {
 
     private lateinit var root: LinearLayout
     private lateinit var content: LinearLayout
-
+    private var hasEnteredDashboard = false
+    private var isHomeScreen = false
+    private var lastBackPressAt = 0L
 
     private val navy = Color.rgb(9, 17, 31)
     private val panel = Color.rgb(20, 34, 54)
@@ -52,6 +54,27 @@ class MainActivity : Activity() {
 
 
     private fun savedName(): String = getSharedPreferences("life_os_profile", MODE_PRIVATE).getString("name", "") ?: ""
+
+    @Suppress("DEPRECATION")
+    override fun onBackPressed() {
+        if (!hasEnteredDashboard) {
+            super.onBackPressed()
+            return
+        }
+
+        if (!isHomeScreen) {
+            dashboardHome()
+            return
+        }
+
+        val now = System.currentTimeMillis()
+        if (now - lastBackPressAt <= 2000L) {
+            finish()
+        } else {
+            lastBackPressAt = now
+            notify("ایپ بند کرنے کے لیے دوبارہ Back دبائیں")
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -245,6 +268,9 @@ class MainActivity : Activity() {
         addLegalLinks(page)
     }
     private fun showDashboard() {
+        hasEnteredDashboard = true
+        isHomeScreen = true
+        lastBackPressAt = 0L
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(navy)
@@ -409,6 +435,8 @@ class MainActivity : Activity() {
 
     private fun dashboardHome() {
         content.removeAllViews()
+        isHomeScreen = true
+        lastBackPressAt = 0L
         val name = savedName().substringBefore(" ").ifBlank { "دوست" }
         val today = java.text.SimpleDateFormat("EEEE، dd MMMM", java.util.Locale.getDefault()).format(java.util.Date())
         val all = LocalReminder.all(this)
@@ -605,6 +633,7 @@ class MainActivity : Activity() {
     private fun showCalendar() = showPlanner(true)
     private fun showPlanner(events: Boolean) {
         content.removeAllViews()
+        isHomeScreen = false
         addText(content, if (events) "Calendar & Events" else "My Tasks", 25f, white, true)
         addText(content, if (events) "Birthdays, school, college, exams, appointments and events." else "Add homework, study sessions, personal tasks and daily goals.", 13f, grey)
         addSpace(content, 12)
@@ -654,6 +683,7 @@ class MainActivity : Activity() {
 
     private fun showNotes() {
         content.removeAllViews()
+        isHomeScreen = false
         addText(content, "Notes & Ideas", 25f, white, true)
         addText(content, "Your notes stay privately on this phone and work offline.", 13f, grey)
         val title = input("Note title")
@@ -714,6 +744,7 @@ class MainActivity : Activity() {
 
     private fun showSmartLists() {
         content.removeAllViews()
+        isHomeScreen = false
         addText(content, "Smart Lists", 25f, white, true)
         addText(content, "Create your own lists for shopping, study, books or anything you need.", 13f, grey)
         val listName = input("New list name")
@@ -766,6 +797,7 @@ class MainActivity : Activity() {
 
     private fun showHabits() {
         content.removeAllViews()
+        isHomeScreen = false
         addText(content, "Habit Tracker", 25f, white, true)
         addText(content, "Build small positive routines. Your check-ins are saved offline.", 13f, grey)
         val habitName = input("New habit (e.g. Read, exercise, revise)")
@@ -808,6 +840,7 @@ class MainActivity : Activity() {
 
     private fun comingSoon(title: String) {
         content.removeAllViews()
+        isHomeScreen = false
         addText(content, title, 25f, white, true)
         addSpace(content, 15)
         card(
@@ -821,6 +854,7 @@ class MainActivity : Activity() {
 
     private fun showWallet() {
         content.removeAllViews()
+        isHomeScreen = false
         addText(content, "Wallet", 25f, white, true)
         addSpace(content, 18)
 
@@ -832,6 +866,7 @@ class MainActivity : Activity() {
 
     private fun showProfile() {
         content.removeAllViews()
+        isHomeScreen = false
         addText(content, "MY PROFILE", 24f, white, true)
         card(content, "Your Profile", "Name: ${savedName()}\nLocal profile • Works offline", green)
         addButton(content, "EDIT NAME") {
@@ -862,6 +897,7 @@ class MainActivity : Activity() {
 
     private fun showSettings() {
         content.removeAllViews()
+        isHomeScreen = false
         addText(content, "SETTINGS", 24f, white, true)
         card(content, "Your Profile", "Name: ${savedName()}\nYour profile is stored locally on this device.", green)
         addText(content, "Notification controls", 18f, white, true)
@@ -922,6 +958,7 @@ class MainActivity : Activity() {
 
     private fun showPrayer() {
         content.removeAllViews()
+        isHomeScreen = false
         addText(content, "Prayer & Daily Reminders", 25f, white, true)
         addText(content, "صَلَاة • ذِكْر • بَرَكَة", 18f, green, true)
         addText(content, "آپ کی روزمرہ زندگی کے لیے آف لائن یاددہانیاں", 13f, grey)
@@ -984,6 +1021,7 @@ class MainActivity : Activity() {
 
     private fun showHelpSupport() {
         content.removeAllViews()
+        isHomeScreen = false
         addText(content, "HELP & SUPPORT", 23f, white, true)
         addText(
             content,
@@ -1012,6 +1050,7 @@ class MainActivity : Activity() {
 
     private fun showAbout() {
         content.removeAllViews()
+        isHomeScreen = false
         addText(content, "ABOUT LIFE OS", 23f, white, true)
         addSpace(content, 12)
 
