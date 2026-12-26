@@ -24,26 +24,12 @@ import android.view.View
 import android.widget.*
 import java.util.Calendar
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import com.google.android.gms.auth.api.signin.GoogleSignIn
-import com.google.android.gms.auth.api.signin.GoogleSignInClient
-import com.google.android.gms.auth.api.signin.GoogleSignInOptions
-import com.google.android.gms.common.api.ApiException
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.GoogleAuthProvider
-import com.google.firebase.auth.UserProfileChangeRequest
-import com.google.firebase.firestore.FieldValue
-import com.google.firebase.firestore.FirebaseFirestore
 
 class MainActivity : Activity() {
 
-    private lateinit var auth: FirebaseAuth
-    private lateinit var googleSignInClient: GoogleSignInClient
-    private lateinit var firestore: FirebaseFirestore
     private lateinit var root: LinearLayout
     private lateinit var content: LinearLayout
 
-    private val RC_SIGN_IN = 9001
-    private val ADMIN_UID = "2A3EjVYCg1hZesXfl30uOZFNndC3"
 
     private val navy = Color.rgb(7, 13, 32)
     private val panel = Color.rgb(17, 29, 57)
@@ -61,120 +47,17 @@ class MainActivity : Activity() {
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()
 
-    private fun isAdmin(): Boolean =
-        auth.currentUser?.uid == ADMIN_UID
+
+    private fun savedName(): String = getSharedPreferences("life_os_profile", MODE_PRIVATE).getString("name", "") ?: ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
-
-        auth = FirebaseAuth.getInstance()
-        firestore = FirebaseFirestore.getInstance()
         createReminderChannel()
         requestNotificationPermission()
         LocalReminder.restore(this)
-
-        val options = GoogleSignInOptions.Builder(
-            GoogleSignInOptions.DEFAULT_SIGN_IN
-        )
-            .requestIdToken(getString(R.string.default_web_client_id))
-            .requestEmail()
-            .build()
-
-        googleSignInClient = GoogleSignIn.getClient(this, options)
-
-        if (auth.currentUser != null) {
-            saveUserProfile { showDashboard() }
-        } else {
-            showLogin()
-        }
+        if (savedName().isBlank()) showLogin() else showDashboard()
     }
-
-    private fun saveUserProfile(onSuccess: () -> Unit) {
-        val user = auth.currentUser
-        if (user == null) {
-            notify("User account not found")
-            return
-        }
-
-        val email = user.email ?: ""
-        val name = user.displayName
-            ?: email.substringBefore("@").ifBlank { "Member" }
-
-        val ref = firestore.collection("users").document(user.uid)
-        ref.get()
-            .addOnSuccessListener { document ->
-                if (document.exists()) {
-                    ref.update("updatedAt", FieldValue.serverTimestamp())
-                        .addOnSuccessListener { onSuccess() }
-                        .addOnFailureListener {
-                            notify(it.localizedMessage ?: "Profile update failed")
-                        }
-                } else {
-                    val profile = hashMapOf(
-                        "name" to name,
-                        "email" to email,
-                        "createdAt" to FieldValue.serverTimestamp(),
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
-                    ref.set(profile)
-                        .addOnSuccessListener { onSuccess() }
-                        .addOnFailureListener {
-                            notify(it.localizedMessage ?: "Profile save failed")
-                        }
-                }
-            }
-            .addOnFailureListener {
-                notify(it.localizedMessage ?: "Unable to access user profile")
-            }
-    }
-
-    private fun signInWithGoogle() {
-        startActivityForResult(googleSignInClient.signInIntent, RC_SIGN_IN)
-    }
-
-    @Deprecated("Deprecated in Java")
-    override fun onActivityResult(
-        requestCode: Int,
-        resultCode: Int,
-        data: Intent?
-    ) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != RC_SIGN_IN) return
-
-        try {
-            val account = GoogleSignIn
-                .getSignedInAccountFromIntent(data)
-                .getResult(ApiException::class.java)
-
-            val token = account.idToken
-            if (token.isNullOrEmpty()) {
-                notify("Google ID token missing. Please try again.")
-                return
-            }
-
-            val credential = GoogleAuthProvider.getCredential(token, null)
-            auth.signInWithCredential(credential)
-                .addOnCompleteListener(this) { task ->
-                    if (task.isSuccessful) {
-                        saveUserProfile {
-                            notify("Google Sign-In successful")
-                            showDashboard()
-                        }
-                    } else {
-                        notify(task.exception?.localizedMessage ?: "Google Sign-In failed")
-                    }
-                }
-        } catch (error: ApiException) {
-            notify(
-                if (error.statusCode == 12501) "Google Sign-In cancelled"
-                else "Google Sign-In failed. Code: ${error.statusCode}"
-            )
-        } catch (error: Exception) {
-            notify(error.localizedMessage ?: "Unable to sign in with Google")
-        }
-    }
-
     private fun bg(color: Int, radius: Int = 18): GradientDrawable =
         GradientDrawable(
             GradientDrawable.Orientation.TL_BR,
@@ -337,151 +220,23 @@ class MainActivity : Activity() {
 
     private fun showLogin() {
         val page = startPage()
-        brand(page, "Your journey starts here")
-
-        addText(page, "Welcome Back", 25f, white, true).gravity = Gravity.CENTER
-        addSpace(page, 12)
-
-        val email = input("Email address")
-        val password = input("Password", true)
-        page.addView(email)
-        page.addView(password)
-
-        val forgot = text("Forgot Password?", 14f, blue, true).apply {
-            gravity = Gravity.END
-            setPadding(0, dp(12), 0, dp(12))
-            setOnClickListener { showForgot() }
-        }
-        page.addView(forgot)
-
-        addButton(page, "LOGIN TO ACCOUNT") {
-            val e = email.text.toString().trim()
-            val p = password.text.toString()
-            if (e.isBlank() || p.isBlank()) {
-                notify("Please enter your email and password")
-                return@addButton
-            }
-            auth.signInWithEmailAndPassword(e, p)
-                .addOnCompleteListener { task ->
-                    if (task.isSuccessful) saveUserProfile { showDashboard() }
-                    else notify(task.exception?.localizedMessage ?: "Login failed")
-                }
-        }
-
-        addButton(page, "CONTINUE WITH GOOGLE", Color.rgb(45, 65, 95)) {
-            signInWithGoogle()
-        }
-
-        val signup = text("Don't have an account?  CREATE ACCOUNT", 14f, green, true).apply {
-            gravity = Gravity.CENTER
-            setPadding(0, dp(18), 0, dp(18))
-            setOnClickListener { showSignup() }
-        }
-        page.addView(signup)
-        addLegalLinks(page)
-    }
-
-    private fun showSignup() {
-        val page = startPage()
-        brand(page, "Create your Life OS account")
-        addText(page, "Create Account", 25f, white, true)
-        addSpace(page, 12)
-
-        val name = input("Full name").apply {
-            inputType = InputType.TYPE_CLASS_TEXT or
-                InputType.TYPE_TEXT_VARIATION_PERSON_NAME
-        }
-        val email = input("Email address")
-        val password = input("Create password", true)
-        val confirm = input("Confirm password", true)
-
+        brand(page, "A peaceful space for your daily life")
+        addText(page, "Assalamu Alaikum", 25f, white, true).gravity = Gravity.CENTER
+        addSpace(page, 8)
+        addText(page, "Welcome to Life OS", 18f, green, true).gravity = Gravity.CENTER
+        addText(page, "Your Islamic daily planner — simple, private and works offline.", 14f, grey).gravity = Gravity.CENTER
+        addSpace(page, 22)
+        val name = input("Enter your name").apply { inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PERSON_NAME }
         page.addView(name)
-        page.addView(email)
-        page.addView(password)
-        page.addView(confirm)
-
-        addButton(page, "CREATE MY ACCOUNT") {
-            val n = name.text.toString().trim()
-            val e = email.text.toString().trim()
-            val p = password.text.toString()
-            val c = confirm.text.toString()
-
-            if (n.isBlank() || e.isBlank() || p.isBlank() || c.isBlank()) {
-                notify("Please complete all fields")
-                return@addButton
-            }
-            if (p.length < 6) {
-                notify("Password must be at least 6 characters")
-                return@addButton
-            }
-            if (p != c) {
-                notify("Passwords do not match")
-                return@addButton
-            }
-
-            auth.createUserWithEmailAndPassword(e, p)
-                .addOnCompleteListener { task ->
-                    if (task.isSuccessful) {
-                        val profile = UserProfileChangeRequest.Builder()
-                            .setDisplayName(n)
-                            .build()
-                        auth.currentUser?.updateProfile(profile)
-                            ?.addOnCompleteListener { updateTask ->
-                                if (updateTask.isSuccessful) {
-                                    saveUserProfile { showDashboard() }
-                                } else {
-                                    notify("Profile name update failed")
-                                }
-                            } ?: notify("User account not found")
-                    } else {
-                        notify(task.exception?.localizedMessage ?: "Signup failed")
-                    }
-                }
+        addButton(page, "CONTINUE", green) {
+            val value = name.text.toString().trim()
+            if (value.isBlank()) notify("Please enter your name")
+            else { getSharedPreferences("life_os_profile", MODE_PRIVATE).edit().putString("name", value).apply(); showDashboard() }
         }
-
-        addButton(page, "SIGN UP WITH GOOGLE", Color.rgb(45, 65, 95)) {
-            signInWithGoogle()
-        }
-
-        val back = text("Already have an account? LOGIN", 14f, green, true).apply {
-            gravity = Gravity.CENTER
-            setPadding(0, dp(18), 0, dp(18))
-            setOnClickListener { showLogin() }
-        }
-        page.addView(back)
-        addLegalLinks(page)
-    }
-
-    private fun showForgot() {
-        val page = startPage()
-        brand(page, "Recover your account")
-        addText(page, "Reset Password", 25f, white, true)
         addSpace(page, 12)
-
-        val email = input("Registered email address")
-        page.addView(email)
-
-        addButton(page, "SEND RESET EMAIL") {
-            val address = email.text.toString().trim()
-            if (address.isBlank()) {
-                notify("Enter your email address")
-                return@addButton
-            }
-            auth.sendPasswordResetEmail(address)
-                .addOnCompleteListener { task ->
-                    if (task.isSuccessful) {
-                        notify("Password reset email sent")
-                        showLogin()
-                    } else {
-                        notify(task.exception?.localizedMessage ?: "Request failed")
-                    }
-                }
-        }
-
-        addButton(page, "BACK TO LOGIN", green) { showLogin() }
+        addText(page, "No email • No password • No Google login", 12f, grey).gravity = Gravity.CENTER
         addLegalLinks(page)
     }
-
     private fun showDashboard() {
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
