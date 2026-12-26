@@ -531,7 +531,7 @@ class MainActivity : Activity() {
         }
         addSpace(content, 14); addText(content, if (events) "Upcoming Events" else "Your Tasks", 19f, white, true)
         val eventKinds = listOf("Birthday", "School", "College", "Exam", "Appointment", "Meeting", "Family Event", "Other")
-        val items = LocalReminder.all(this).filter { (if (events) it.optString("category") in eventKinds else it.optString("category") !in eventKinds) && !it.optBoolean("done") }.sortedBy { it.optLong("time") }
+        val items = LocalReminder.all(this).filter { (if (events) it.optString("category") in eventKinds else it.optString("category") !in eventKinds) && !it.optBoolean("done") }.sortedBy { LocalReminder.nextTime(it) }
         if (items.isEmpty()) card(content, "Nothing scheduled", "Add your first item above.", green)
         items.forEach { item ->
             val id = item.optLong("id")
@@ -564,6 +564,7 @@ class MainActivity : Activity() {
             minLines = 3
             gravity = Gravity.TOP
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(120)).apply { setMargins(0, dp(7), 0, dp(7)) }
         }
         content.addView(title); content.addView(body)
         addButton(content, "SAVE NOTE", green) {
