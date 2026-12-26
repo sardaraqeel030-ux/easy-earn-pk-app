@@ -56,6 +56,7 @@ class MainActivity : Activity() {
         createReminderChannel()
         requestNotificationPermission()
         LocalReminder.restore(this)
+        DailyNotificationScheduler.schedule(this)
         if (savedName().isBlank()) showLogin() else showDashboard()
     }
     private fun bg(color: Int, radius: Int = 18): GradientDrawable =
@@ -561,14 +562,49 @@ class MainActivity : Activity() {
 
     private fun showPrayer() {
         content.removeAllViews()
-        addText(content, "Prayer & Worship", 25f, white, true)
+        addText(content, "Prayer & Daily Reminders", 25f, white, true)
         addText(content, "صَلَاة • ذِكْر • بَرَكَة", 18f, green, true)
-        card(content, "Five Daily Prayers", "Fajr • Dhuhr • Asr • Maghrib • Isha", green)
-        card(content, "Prayer time notifications", "Automatic prayer-time calculation needs your city and a verified calculation method. We will not display guessed prayer times. This is the next development stage.", blue)
-        card(content, "Personal worship reminders", "Use Tasks to schedule reminders for Quran reading, duas, study and daily goals.")
-        addButton(content, "SET A PERSONAL REMINDER", green) { showTasks() }
-        addButton(content, "BACK TO HOME") { dashboardHome() }
+        addText(content, "آپ کی روزمرہ زندگی کے لیے آف لائن یاددہانیاں", 13f, grey)
+        addSpace(content, 12)
+
+        card(content, "Five Daily Prayers", "فجر • ظہر • عصر • مغرب • عشاء\nPrayer reminders are calculated on this device. Karachi method: Fajr 18°, Isha 18°, Hanafi Asr.", green)
+
+        addText(content, "Select your city", 16f, white, true)
+        val citySpinner = Spinner(this)
+        citySpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
+            DailyNotificationScheduler.cities.map { it.name })
+        val currentCity = DailyNotificationScheduler.cityName(this)
+        citySpinner.setSelection(DailyNotificationScheduler.cities.indexOfFirst { it.name == currentCity }.coerceAtLeast(0))
+        citySpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
+                DailyNotificationScheduler.setCity(this@MainActivity, DailyNotificationScheduler.cities[position].name)
+            }
+        }
+        content.addView(citySpinner)
+        addSpace(content, 12)
+
+        val prayerSwitch = Switch(this).apply {
+            text = "پانچوں نمازوں کی نوٹیفکیشن"
+            setTextColor(white)
+            isChecked = DailyNotificationScheduler.enabled(this@MainActivity, "prayers")
+            setOnCheckedChangeListener { _, checked -> DailyNotificationScheduler.setEnabled(this@MainActivity, "prayers", checked) }
+        }
+        content.addView(prayerSwitch)
+        val morningSwitch = Switch(this).apply {
+            text = "صبح کی نئی اسلامی بات"
+            setTextColor(white)
+            isChecked = DailyNotificationScheduler.enabled(this@MainActivity, "morning")
+            setOnCheckedChangeListener { _, checked -> DailyNotificationScheduler.setEnabled(this@MainActivity, "morning", checked) }
+        }
+        content.addView(morningSwitch)
+        addSpace(content, 10)
+        card(content, "Daily Islamic reminders", "ہر صبح نئی نصیحت، دعا، اچھے اخلاق، قرآن سے تعلق اور موسم کے مطابق مفید یاددہانی۔ خاص تاریخوں کے پیغامات بھی شامل ہیں۔", blue)
+        card(content, "Winter water reminder 💧", "سردیوں میں بھی وقفے وقفے سے پانی پیتے رہیں۔ اپنی پیاس اور موسم کے مطابق پانی پینا بہتر ہے۔", green)
+        card(content, "Important", "Prayer times are an offline calculation and may differ slightly from your local mosque. Please compare once with your mosque timetable. Android battery settings may delay notifications.")
+        addButton(content, "BACK TO HOME", green) { dashboardHome() }
     }
+
     private fun showHelpSupport() {
         content.removeAllViews()
         addText(content, "HELP & SUPPORT", 23f, white, true)
