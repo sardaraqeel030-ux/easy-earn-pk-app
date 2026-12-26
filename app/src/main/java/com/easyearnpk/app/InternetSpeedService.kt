@@ -157,7 +157,7 @@ class InternetSpeedService : Service() {
             color = Color.WHITE
             textAlign = Paint.Align.CENTER
             typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
-            textSize = size * 0.48f
+            textSize = size * if (unit == "KB/s") 0.40f else 0.48f
         }
         while (unitPaint.measureText(unit) > size * 0.96f &&
             unitPaint.textSize > size * 0.38f
@@ -166,10 +166,10 @@ class InternetSpeedService : Service() {
         }
 
         val numberMetrics = numberPaint.fontMetrics
-        val numberBaseline = size * 0.38f -
+        val numberBaseline = size * 0.31f -
             (numberMetrics.ascent + numberMetrics.descent) / 2f
         val unitMetrics = unitPaint.fontMetrics
-        val unitBaseline = size * 0.83f -
+        val unitBaseline = size * 0.82f -
             (unitMetrics.ascent + unitMetrics.descent) / 2f
 
         canvas.drawText(number, size / 2f, numberBaseline, numberPaint)
