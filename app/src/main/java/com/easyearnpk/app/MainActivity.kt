@@ -38,6 +38,8 @@ class MainActivity : Activity() {
 
     private val RC_SIGN_IN = 9001
 
+    private val ADMIN_UID = "2A3EjVYCg1hZesXfl30uOZFNndC3"
+
     private val navy = Color.rgb(7, 13, 32)
     private val panel = Color.rgb(17, 29, 57)
     private val blue = Color.rgb(0, 160, 255)
@@ -56,6 +58,10 @@ class MainActivity : Activity() {
     private var walletBalance = 0.0
     private var totalEarnings = 0.0
     private var pendingWithdrawals = 0
+
+    private fun isAdmin(): Boolean {
+        return auth.currentUser?.uid == ADMIN_UID
+    }
 
     private fun dp(v: Int): Int =
         (v * resources.displayMetrics.density).toInt()
@@ -95,17 +101,13 @@ class MainActivity : Activity() {
 
         val userId = user.uid
         val email = user.email ?: ""
-
         val name = user.displayName
             ?: email.substringBefore("@").ifBlank { "Member" }
 
-        val profileRef = firestore
-            .collection("users")
-            .document(userId)
+        val profileRef = firestore.collection("users").document(userId)
 
         profileRef.get()
             .addOnSuccessListener { document ->
-
                 if (document.exists()) {
                     profileRef.update(
                         "updatedAt",
@@ -113,10 +115,7 @@ class MainActivity : Activity() {
                     ).addOnSuccessListener {
                         onSuccess()
                     }.addOnFailureListener { error ->
-                        notify(
-                            error.localizedMessage
-                                ?: "Profile update failed"
-                        )
+                        notify(error.localizedMessage ?: "Profile update failed")
                     }
                 } else {
                     val profile = hashMapOf(
@@ -131,24 +130,20 @@ class MainActivity : Activity() {
                             onSuccess()
                         }
                         .addOnFailureListener { error ->
-                            notify(
-                                error.localizedMessage
-                                    ?: "Profile save failed"
-                            )
+                            notify(error.localizedMessage ?: "Profile save failed")
                         }
                 }
             }
             .addOnFailureListener { error ->
-                notify(
-                    error.localizedMessage
-                        ?: "Unable to access user profile"
-                )
+                notify(error.localizedMessage ?: "Unable to access user profile")
             }
     }
 
     private fun signInWithGoogle() {
-        val signInIntent = googleSignInClient.signInIntent
-        startActivityForResult(signInIntent, RC_SIGN_IN)
+        startActivityForResult(
+            googleSignInClient.signInIntent,
+            RC_SIGN_IN
+        )
     }
 
     @Deprecated("Deprecated in Java")
@@ -163,7 +158,6 @@ class MainActivity : Activity() {
             try {
                 val task = GoogleSignIn.getSignedInAccountFromIntent(data)
                 val account = task.getResult(ApiException::class.java)
-
                 val idToken = account.idToken
 
                 if (idToken.isNullOrEmpty()) {
@@ -171,14 +165,10 @@ class MainActivity : Activity() {
                     return
                 }
 
-                val credential = GoogleAuthProvider.getCredential(
-                    idToken,
-                    null
-                )
+                val credential = GoogleAuthProvider.getCredential(idToken, null)
 
                 auth.signInWithCredential(credential)
                     .addOnCompleteListener(this) { result ->
-
                         if (result.isSuccessful) {
                             saveUserProfile {
                                 notify("Google Sign-In successful!")
@@ -191,7 +181,6 @@ class MainActivity : Activity() {
                             )
                         }
                     }
-
             } catch (e: ApiException) {
                 if (e.statusCode == 12501) {
                     notify("Google Sign-In cancelled")
@@ -199,9 +188,7 @@ class MainActivity : Activity() {
                     notify("Google Sign-In failed. Code: ${e.statusCode}")
                 }
             } catch (e: Exception) {
-                notify(
-                    e.localizedMessage ?: "Unable to sign in with Google"
-                )
+                notify(e.localizedMessage ?: "Unable to sign in with Google")
             }
         }
     }
@@ -292,12 +279,12 @@ class MainActivity : Activity() {
                     InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
             }
 
-            val p = LinearLayout.LayoutParams(
+            layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 dp(55)
-            )
-            p.setMargins(0, dp(7), 0, dp(7))
-            layoutParams = p
+            ).apply {
+                setMargins(0, dp(7), 0, dp(7))
+            }
         }
     }
 
@@ -307,8 +294,7 @@ class MainActivity : Activity() {
 
     private fun openWebPage(url: String) {
         try {
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-            startActivity(intent)
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
         } catch (e: Exception) {
             notify("Unable to open page. Please try again.")
         }
@@ -321,14 +307,10 @@ class MainActivity : Activity() {
                 "Hello Easy Earn PK Support Team,\n\n" +
                     "Please help me with the following issue:\n\n"
             )
-
             val uri = Uri.parse(
                 "mailto:$supportEmail?subject=$subject&body=$body"
             )
-
-            val intent = Intent(Intent.ACTION_SENDTO, uri)
-            startActivity(intent)
-
+            startActivity(Intent(Intent.ACTION_SENDTO, uri))
         } catch (e: Exception) {
             notify("No email app found on this device.")
         }
@@ -341,17 +323,13 @@ class MainActivity : Activity() {
         privacy.gravity = Gravity.CENTER
         privacy.setPadding(0, dp(10), 0, dp(10))
         parent.addView(privacy)
-        privacy.setOnClickListener {
-            openWebPage(privacyUrl)
-        }
+        privacy.setOnClickListener { openWebPage(privacyUrl) }
 
         val terms = text("Terms & Conditions", 14f, green, true)
         terms.gravity = Gravity.CENTER
         terms.setPadding(0, dp(10), 0, dp(10))
         parent.addView(terms)
-        terms.setOnClickListener {
-            openWebPage(termsUrl)
-        }
+        terms.setOnClickListener { openWebPage(termsUrl) }
     }
 
     private fun startPage(): LinearLayout {
@@ -386,15 +364,12 @@ class MainActivity : Activity() {
         heading.gravity = Gravity.CENTER
         addSpace(page, 7)
 
-        val desc = addText(
-            page, "Login to access your account", 14f, grey
-        )
+        val desc = addText(page, "Login to access your account", 14f, grey)
         desc.gravity = Gravity.CENTER
         addSpace(page, 24)
 
         val email = input("Email address")
         val password = input("Password", true)
-
         page.addView(email)
         page.addView(password)
 
@@ -415,9 +390,7 @@ class MainActivity : Activity() {
                 InputType.TYPE_CLASS_TEXT or
                     InputType.TYPE_TEXT_VARIATION_PASSWORD
             }
-            password.setSelection(
-                pos.coerceIn(0, password.text.length)
-            )
+            password.setSelection(pos.coerceIn(0, password.text.length))
         }
 
         val forgot = text("Forgot Password?", 14f, blue, true)
@@ -437,13 +410,9 @@ class MainActivity : Activity() {
             auth.signInWithEmailAndPassword(e, p)
                 .addOnCompleteListener { task ->
                     if (task.isSuccessful) {
-                        saveUserProfile {
-                            showDashboard()
-                        }
+                        saveUserProfile { showDashboard() }
                     } else {
-                        notify(
-                            task.exception?.localizedMessage ?: "Login failed"
-                        )
+                        notify(task.exception?.localizedMessage ?: "Login failed")
                     }
                 }
         }
@@ -453,7 +422,6 @@ class MainActivity : Activity() {
         }
 
         forgot.setOnClickListener { showForgot() }
-
         addSpace(page, 12)
 
         val newAccount = text(
@@ -469,7 +437,6 @@ class MainActivity : Activity() {
         val footer = text("Secure account access", 12f, grey)
         footer.gravity = Gravity.CENTER
         page.addView(footer)
-
         addLegalLinks(page)
     }
 
@@ -483,8 +450,9 @@ class MainActivity : Activity() {
         addSpace(page, 18)
 
         val name = input("Full name")
-        name.inputType = InputType.TYPE_CLASS_TEXT or
-            InputType.TYPE_TEXT_VARIATION_PERSON_NAME
+        name.inputType =
+            InputType.TYPE_CLASS_TEXT or
+                InputType.TYPE_TEXT_VARIATION_PERSON_NAME
 
         val email = input("Email address")
         val password = input("Create password", true)
@@ -525,12 +493,10 @@ class MainActivity : Activity() {
                 notify("Please complete all fields")
                 return@addButton
             }
-
             if (p.length < 6) {
                 notify("Password must be at least 6 characters")
                 return@addButton
             }
-
             if (p != c) {
                 notify("Passwords do not match")
                 return@addButton
@@ -546,17 +512,13 @@ class MainActivity : Activity() {
                         auth.currentUser?.updateProfile(profile)
                             ?.addOnCompleteListener { updateTask ->
                                 if (updateTask.isSuccessful) {
-                                    saveUserProfile {
-                                        showDashboard()
-                                    }
+                                    saveUserProfile { showDashboard() }
                                 } else {
                                     notify("Profile name update failed")
                                 }
                             } ?: notify("User account not found")
                     } else {
-                        notify(
-                            task.exception?.localizedMessage ?: "Signup failed"
-                        )
+                        notify(task.exception?.localizedMessage ?: "Signup failed")
                     }
                 }
         }
@@ -566,13 +528,11 @@ class MainActivity : Activity() {
         }
 
         addSpace(page, 15)
-
         val back = text("Already have an account? LOGIN", 14f, green, true)
         back.gravity = Gravity.CENTER
-        page.addView(back)
         back.setPadding(0, dp(18), 0, dp(18))
+        page.addView(back)
         back.setOnClickListener { showLogin() }
-
         addLegalLinks(page)
     }
 
@@ -590,7 +550,6 @@ class MainActivity : Activity() {
 
         addButton(page, "SEND RESET EMAIL") {
             val e = email.text.toString().trim()
-
             if (e.isEmpty()) {
                 notify("Enter your email address")
                 return@addButton
@@ -602,20 +561,16 @@ class MainActivity : Activity() {
                         notify("Password reset email sent")
                         showLogin()
                     } else {
-                        notify(
-                            task.exception?.localizedMessage ?: "Request failed"
-                        )
+                        notify(task.exception?.localizedMessage ?: "Request failed")
                     }
                 }
         }
 
-        addButton(page, "BACK TO LOGIN", green) {
-            showLogin()
-        }
-
+        addButton(page, "BACK TO LOGIN", green) { showLogin() }
         addLegalLinks(page)
     }
-        private fun showDashboard() {
+
+    private fun showDashboard() {
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(navy)
@@ -677,7 +632,6 @@ class MainActivity : Activity() {
             super.onDraw(canvas)
 
             val save = canvas.save()
-
             val scale = minOf(
                 width.toFloat() / dp(24),
                 height.toFloat() / dp(24)
@@ -710,37 +664,38 @@ class MainActivity : Activity() {
                 lineTo(18.5f, 9.5f)
             }
             canvas.drawPath(path, paint)
-
-            val door = RectF(10f, 14f, 14f, 21f)
-            canvas.drawRect(door, paint)
+            canvas.drawRect(RectF(10f, 14f, 14f, 21f), paint)
         }
 
         private fun drawTasks(canvas: Canvas) {
-            val document = RectF(5f, 2.5f, 19f, 21.5f)
-            canvas.drawRoundRect(document, 2f, 2f, paint)
-
+            canvas.drawRoundRect(
+                RectF(5f, 2.5f, 19f, 21.5f),
+                2f, 2f, paint
+            )
             canvas.drawLine(9f, 8f, 15f, 8f, paint)
             canvas.drawLine(9f, 12f, 16f, 12f, paint)
             canvas.drawLine(9f, 16f, 15f, 16f, paint)
         }
 
         private fun drawWalletIcon(canvas: Canvas) {
-            val body = RectF(2.5f, 5f, 21.5f, 20.5f)
-            canvas.drawRoundRect(body, 3f, 3f, paint)
-
+            canvas.drawRoundRect(
+                RectF(2.5f, 5f, 21.5f, 20.5f),
+                3f, 3f, paint
+            )
             canvas.drawLine(3f, 8f, 20f, 8f, paint)
-
-            val clasp = RectF(14f, 11f, 21.5f, 16f)
-            canvas.drawRoundRect(clasp, 1.5f, 1.5f, paint)
-
+            canvas.drawRoundRect(
+                RectF(14f, 11f, 21.5f, 16f),
+                1.5f, 1.5f, paint
+            )
             canvas.drawCircle(17f, 13.5f, 0.8f, paint)
         }
 
         private fun drawProfile(canvas: Canvas) {
             canvas.drawCircle(12f, 7.5f, 4f, paint)
-
-            val body = RectF(4f, 14f, 20f, 22f)
-            canvas.drawRoundRect(body, 7f, 7f, paint)
+            canvas.drawRoundRect(
+                RectF(4f, 14f, 20f, 22f),
+                7f, 7f, paint
+            )
         }
     }
 
@@ -756,9 +711,8 @@ class MainActivity : Activity() {
             isFocusable = true
         }
 
-        val icon = NavIconView(label)
         item.addView(
-            icon,
+            NavIconView(label),
             LinearLayout.LayoutParams(dp(24), dp(24))
         )
 
@@ -795,7 +749,6 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams.WRAP_CONTENT
         )
         params.setMargins(0, dp(6), 0, dp(6))
-
         parent.addView(box, params)
     }
 
@@ -804,14 +757,7 @@ class MainActivity : Activity() {
 
         val user = auth.currentUser
 
-        addText(
-            content,
-            "Welcome to Easy Earn PK",
-            23f,
-            white,
-            true
-        )
-
+        addText(content, "Welcome to Easy Earn PK", 23f, white, true)
         addSpace(content, 5)
 
         addText(
@@ -867,28 +813,20 @@ class MainActivity : Activity() {
         }
 
         addSpace(content, 24)
-
         addText(content, "Quick Access", 20f, white, true)
         addSpace(content, 12)
 
-        addButton(content, "TASKS") {
-            comingSoon("Tasks")
-        }
+        addButton(content, "TASKS") { comingSoon("Tasks") }
+        addButton(content, "OFFERS") { comingSoon("Offers") }
+        addButton(content, "REFERRALS") { comingSoon("Referrals") }
+        addButton(content, "WALLET") { showWallet() }
+        addButton(content, "HELP & SUPPORT") { showHelpSupport() }
 
-        addButton(content, "OFFERS") {
-            comingSoon("Offers")
-        }
-
-        addButton(content, "REFERRALS") {
-            comingSoon("Referrals")
-        }
-
-        addButton(content, "WALLET") {
-            showWallet()
-        }
-
-        addButton(content, "HELP & SUPPORT") {
-            showHelpSupport()
+        if (isAdmin()) {
+            addSpace(content, 12)
+            addButton(content, "ADMIN PANEL", green) {
+                showAdminPanel()
+            }
         }
 
         addSpace(content, 18)
@@ -967,7 +905,6 @@ class MainActivity : Activity() {
         content.removeAllViews()
 
         val user = auth.currentUser
-
         if (user == null) {
             notify("Please login first")
             showLogin()
@@ -993,13 +930,8 @@ class MainActivity : Activity() {
             background = bg(panel, 20)
         }
 
-        addText(
-            balanceCard,
-            "AVAILABLE BALANCE",
-            13f,
-            grey,
-            true
-        ).gravity = Gravity.CENTER
+        addText(balanceCard, "AVAILABLE BALANCE", 13f, grey, true)
+            .gravity = Gravity.CENTER
 
         addSpace(balanceCard, 8)
 
@@ -1084,7 +1016,6 @@ class MainActivity : Activity() {
             .document(user.uid)
             .get()
             .addOnSuccessListener { document ->
-
                 walletBalance =
                     (document.get("balance") as? Number)?.toDouble() ?: 0.0
 
@@ -1105,11 +1036,9 @@ class MainActivity : Activity() {
             .whereEqualTo("userId", user.uid)
             .get()
             .addOnSuccessListener { result ->
-
                 pendingWithdrawals = result.documents.count {
                     it.getString("status") == "Pending"
                 }
-
                 pendingText.text = pendingWithdrawals.toString()
             }
             .addOnFailureListener {
@@ -1133,11 +1062,9 @@ class MainActivity : Activity() {
         )
 
         addSpace(content, 18)
-
         addText(content, "Payment Method", 14f, blue, true)
 
         val methodSpinner = Spinner(this)
-
         val methods = arrayOf("Easypaisa", "JazzCash")
 
         methodSpinner.adapter = ArrayAdapter(
@@ -1194,7 +1121,6 @@ class MainActivity : Activity() {
         content.addView(submitButton, submitParams)
 
         submitButton.setOnClickListener {
-
             val name = accountName.text.toString().trim()
             val number = accountNumber.text.toString().trim()
             val requestedAmount =
@@ -1222,7 +1148,6 @@ class MainActivity : Activity() {
             }
 
             val currentUser = auth.currentUser
-
             if (currentUser == null) {
                 notify("Please login again")
                 return@setOnClickListener
@@ -1250,10 +1175,8 @@ class MainActivity : Activity() {
                 .addOnFailureListener { error ->
                     submitButton.isEnabled = true
                     submitButton.text = "SUBMIT WITHDRAWAL REQUEST"
-
                     notify(
-                        error.localizedMessage
-                            ?: "Withdrawal request failed"
+                        error.localizedMessage ?: "Withdrawal request failed"
                     )
                 }
         }
@@ -1262,155 +1185,50 @@ class MainActivity : Activity() {
             showWallet()
         }
     }
-
-    // WITHDRAWAL HISTORY
-
     private fun showWithdrawalHistory() {
         content.removeAllViews()
-
-        addText(content, "Withdrawal History", 24f, white, true)
-        addSpace(content, 15)
-
-        val user = auth.currentUser
-
-        if (user == null) {
-            notify("Please login first")
-            showLogin()
-            return
-        }
-
-        val loading = addText(
+        addText(content, "WITHDRAWAL HISTORY", 22f, Color.WHITE)
+        addText(
             content,
-            "Loading withdrawal history...",
+            "Your submitted withdrawal requests",
             14f,
-            grey
+            Color.LTGRAY
         )
 
+        val userId = auth.currentUser?.uid ?: return
+
         firestore.collection("withdrawals")
-            .whereEqualTo("userId", user.uid)
+            .whereEqualTo("userId", userId)
             .get()
-            .addOnSuccessListener { result ->
+            .addOnSuccessListener { documents ->
 
-                content.removeView(loading)
-
-                if (result.isEmpty) {
+                if (documents.isEmpty) {
                     addText(
                         content,
-                        "No withdrawal requests found.",
-                        14f,
-                        grey
+                        "No withdrawal history found.",
+                        15f,
+                        Color.LTGRAY
                     )
-                } else {
+                    return@addOnSuccessListener
+                }
 
-                    val sorted = result.documents.sortedByDescending {
-                        it.getTimestamp("createdAt")?.toDate()?.time ?: 0L
-                    }
+                for (doc in documents.documents) {
+                    val amount = doc.getDouble("amount") ?: 0.0
+                    val method = doc.getString("method") ?: "Unknown"
+                    val status = doc.getString("status") ?: "Pending"
 
-                    for (document in sorted) {
-
-                        val method =
-                            document.getString("method") ?: "Unknown"
-
-                        val status =
-                            document.getString("status") ?: "Pending"
-
-                        val name =
-                            document.getString("accountName") ?: "Member"
-
-                        val number =
-                            document.getString("accountNumber") ?: ""
-
-                        val maskedNumber =
-                            if (number.length >= 4) {
-                                "••••${number.takeLast(4)}"
-                            } else {
-                                "••••"
-                            }
-
-                        val requestedAmount =
-                            (document.get("amount") as? Number)?.toDouble() ?: 0.0
-
-                        val timestamp =
-                            document.getTimestamp("createdAt")
-
-                        val dateText = timestamp?.let {
-                            SimpleDateFormat(
-                                "dd MMM yyyy, hh:mm a",
-                                Locale.getDefault()
-                            ).format(it.toDate())
-                        } ?: "Date unavailable"
-
-                        val historyCard = LinearLayout(this).apply {
-                            orientation = LinearLayout.VERTICAL
-                            setPadding(dp(16), dp(15), dp(16), dp(15))
-                            background = bg(panel, 16)
-                        }
-
-                        addText(
-                            historyCard,
-                            "Rs. ${String.format(Locale.US, "%.2f", requestedAmount)}",
-                            20f,
-                            green,
-                            true
-                        )
-
-                        addSpace(historyCard, 7)
-
-                        addText(
-                            historyCard,
-                            "Method: $method",
-                            13f,
-                            white
-                        )
-
-                        addText(
-                            historyCard,
-                            "Account: $name",
-                            13f,
-                            grey
-                        )
-
-                        addText(
-                            historyCard,
-                            "Number: $maskedNumber",
-                            13f,
-                            grey
-                        )
-
-                        addText(
-                            historyCard,
-                            "Status: $status",
-                            14f,
-                            blue,
-                            true
-                        )
-
-                        addText(
-                            historyCard,
-                            dateText,
-                            12f,
-                            grey
-                        )
-
-                        val params = LinearLayout.LayoutParams(
-                            LinearLayout.LayoutParams.MATCH_PARENT,
-                            LinearLayout.LayoutParams.WRAP_CONTENT
-                        )
-
-                        params.setMargins(0, dp(6), 0, dp(6))
-
-                        content.addView(historyCard, params)
-                    }
+                    val box = card(
+                        content,
+                        "Rs. ${"%.2f".format(amount)}",
+                        "Method: $method\nStatus: $status"
+                    )
                 }
             }
-            .addOnFailureListener { error ->
-                loading.text =
-                    error.localizedMessage ?: "Unable to load history"
+            .addOnFailureListener {
+                addText(content, "Unable to load withdrawal history.", 14f, Color.RED)
             }
 
-        addSpace(content, 15)
-
-        addButton(content, "BACK TO WALLET", green) {
+        addButton(content, "BACK TO WALLET", blue) {
             showWallet()
         }
     }
@@ -1418,216 +1236,475 @@ class MainActivity : Activity() {
     private fun showProfile() {
         content.removeAllViews()
 
+        addText(content, "MY PROFILE", 23f, Color.WHITE)
+
         val user = auth.currentUser
 
-        addText(content, "My Profile", 25f, white, true)
-        addSpace(content, 20)
+        addText(content, "Name: ${user?.displayName ?: "User"}", 16f, Color.WHITE)
+        addText(content, "Email: ${user?.email ?: "Not available"}", 14f, Color.LTGRAY)
+        addText(content, "User ID: ${user?.uid ?: "Not available"}", 12f, Color.GRAY)
 
-        val profileCard = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(20), dp(18), dp(20))
-            background = bg(panel, 18)
-        }
-
-        addText(profileCard, "ACCOUNT INFORMATION", 13f, blue, true)
-        addSpace(profileCard, 18)
-
-        addText(profileCard, "Name", 12f, grey)
-        addText(
-            profileCard,
-            user?.displayName ?: "Member",
-            17f,
-            white,
-            true
-        )
-
-        addSpace(profileCard, 14)
-
-        addText(profileCard, "Email Address", 12f, grey)
-        addText(
-            profileCard,
-            user?.email ?: "Not available",
-            15f,
-            white
-        )
-
-        addSpace(profileCard, 14)
-
-        addText(profileCard, "Account ID", 12f, grey)
-        addText(
-            profileCard,
-            user?.uid ?: "Not available",
-            11f,
-            grey
-        )
-
-        content.addView(
-            profileCard,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-        )
-
-        addSpace(content, 20)
-
-        addButton(content, "HELP & SUPPORT") {
+        addButton(content, "HELP & SUPPORT", blue) {
             showHelpSupport()
         }
 
-        addButton(content, "ABOUT APP") {
+        addButton(content, "ABOUT APP", blue) {
             showAbout()
         }
 
-        addButton(content, "PRIVACY POLICY") {
-            openWebPage(privacyUrl)
-        }
-
-        addButton(content, "TERMS & CONDITIONS") {
-            openWebPage(termsUrl)
-        }
-
-        addButton(content, "LOG OUT", Color.rgb(180, 55, 65)) {
+        addButton(content, "LOGOUT", Color.RED) {
             auth.signOut()
-            googleSignInClient.signOut()
-                .addOnCompleteListener {
-                    showLogin()
-                }
+            googleSignInClient.signOut().addOnCompleteListener {
+                showLogin()
+            }
         }
     }
 
     private fun showHelpSupport() {
         content.removeAllViews()
 
-        addText(content, "Help & Support", 25f, blue, true)
-        addSpace(content, 8)
-
+        addText(content, "HELP & SUPPORT", 23f, Color.WHITE)
         addText(
             content,
-            "We are here to help you with Easy Earn PK.",
-            14f,
-            grey
+            "Need help with Easy Earn PK? Contact our support team.",
+            15f,
+            Color.LTGRAY
         )
 
-        addSpace(content, 20)
+        addText(content, "Support Email", 16f, green)
+        addText(content, "sardaraqeel030@gmail.com", 15f, Color.WHITE)
 
-        card(
-            content,
-            "Contact Support",
-            "Send your question or report an issue to our support email.",
-            green
-        )
-
-        addText(content, "Support Email", 15f, white, true)
-        addSpace(content, 5)
-        addText(content, supportEmail, 14f, blue)
-
-        addButton(content, "CONTACT SUPPORT") {
-            openSupportEmail()
-        }
-
-        addSpace(content, 22)
-        addText(content, "Frequently Asked Questions", 20f, white, true)
-        addSpace(content, 10)
-
-        card(
-            content,
-            "1. How do I create an account?",
-            "Open the app, select Create Account, enter your name, email and password, then submit the form.",
-            blue
-        )
-
-        card(
-            content,
-            "2. I cannot log in. What should I do?",
-            "Check your email and password. If you forgot your password, use Forgot Password on the login screen.",
-            green
-        )
-
-        card(
-            content,
-            "3. How can I reset my password?",
-            "Use Forgot Password on the login screen or Reset Password in your Profile.",
-            blue
-        )
-
-        card(
-            content,
-            "4. Where are the earning tasks?",
-            "Tasks and offers are currently under development. They will appear here when they are ready.",
-            green
-        )
-
-        card(
-            content,
-            "5. Why is my wallet balance zero?",
-            "Wallet balance is displayed from your wallet record. Earnings are not automatically credited yet.",
-            blue
-        )
-
-        card(
-            content,
-            "6. How do I withdraw?",
-            "Open Wallet, select Request Withdrawal and submit your Easypaisa or JazzCash details. Requests need admin review.",
-            green
-        )
-
-        card(
-            content,
-            "7. How can I report a problem?",
-            "Tap Contact Support above to send an email describing your issue.",
-            blue
-        )
-
-        addSpace(content, 15)
-
-        addButton(content, "BACK TO PROFILE") {
+        addButton(content, "BACK TO PROFILE", blue) {
             showProfile()
         }
-
-        addButton(content, "BACK TO HOME", green) {
-            dashboardHome()
-        }
-
-        addLegalLinks(content)
     }
 
     private fun showAbout() {
         content.removeAllViews()
 
-        addText(content, "About Easy Earn PK", 24f, blue, true)
-        addSpace(content, 15)
+        addText(content, "ABOUT EASY EARN PK", 23f, Color.WHITE)
 
-        card(
+        addText(
             content,
-            "Easy Earn PK",
-            "A platform designed to bring opportunities and useful features together.",
-            green
+            "Easy Earn PK is an earning information and rewards platform.",
+            15f,
+            Color.LTGRAY
         )
 
-        card(
-            content,
-            "Developed by",
-            "Kinetix Digital",
-            blue
-        )
+        addText(content, "Version 1.0", 14f, green)
 
-        addButton(content, "HELP & SUPPORT") {
-            showHelpSupport()
-        }
-
-        addButton(content, "PRIVACY POLICY") {
-            openWebPage(privacyUrl)
-        }
-
-        addButton(content, "TERMS & CONDITIONS", green) {
-            openWebPage(termsUrl)
-        }
-
-        addButton(content, "BACK TO PROFILE") {
+        addButton(content, "BACK TO PROFILE", blue) {
             showProfile()
         }
+    }
 
-        addLegalLinks(content)
+    // ADMIN PANEL
+
+    private fun showAdminPanel() {
+        if (!isAdmin()) {
+            android.widget.Toast.makeText(
+                this,
+                "Admin access denied.",
+                android.widget.Toast.LENGTH_SHORT
+            ).show()
+            dashboardHome()
+            return
+        }
+
+        content.removeAllViews()
+
+        addText(content, "ADMIN PANEL", 25f, green)
+        addText(
+            content,
+            "Manage users, wallets and withdrawal requests.",
+            14f,
+            Color.LTGRAY
+        )
+
+        addButton(content, "MANAGE USERS & WALLETS", blue) {
+            showAdminUsers()
+        }
+
+        addButton(content, "WITHDRAWAL REQUESTS", green) {
+            showAdminWithdrawals()
+        }
+
+        addButton(content, "BACK TO DASHBOARD", blue) {
+            dashboardHome()
+        }
+    }
+
+    private fun showAdminUsers() {
+        if (!isAdmin()) return
+
+        content.removeAllViews()
+
+        addText(content, "USERS & WALLETS", 23f, Color.WHITE)
+        addText(content, "Loading registered users...", 14f, Color.LTGRAY)
+
+        firestore.collection("users")
+            .get()
+            .addOnSuccessListener { users ->
+
+                content.removeAllViews()
+                addText(content, "USERS & WALLETS", 23f, Color.WHITE)
+                addText(content, "Total users: ${users.size()}", 14f, green)
+
+                if (users.isEmpty) {
+                    addText(content, "No users found.", 14f, Color.LTGRAY)
+                }
+
+                for (userDoc in users.documents) {
+                    val userId = userDoc.id
+                    val name = userDoc.getString("name") ?: "Unknown User"
+                    val email = userDoc.getString("email") ?: "No email"
+
+                    firestore.collection("wallets")
+                        .document(userId)
+                        .get()
+                        .addOnSuccessListener { wallet ->
+
+                            val balance = wallet.getDouble("balance") ?: 0.0
+                            val earnings = wallet.getDouble("totalEarnings") ?: 0.0
+
+                            val userCard = android.widget.LinearLayout(this)
+                            userCard.orientation =
+                                android.widget.LinearLayout.VERTICAL
+                            userCard.setPadding(18, 18, 18, 18)
+                            userCard.setBackgroundColor(
+                                Color.rgb(17, 29, 57)
+                            )
+
+                            val params = android.widget.LinearLayout.LayoutParams(
+                                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+                            )
+                            params.setMargins(0, 10, 0, 10)
+                            content.addView(userCard, params)
+
+                            addText(userCard, name, 18f, Color.WHITE)
+                            addText(userCard, email, 13f, Color.LTGRAY)
+                            addText(
+                                userCard,
+                                "Balance: Rs. ${"%.2f".format(balance)}",
+                                15f,
+                                green
+                            )
+                            addText(
+                                userCard,
+                                "Total Earnings: Rs. ${"%.2f".format(earnings)}",
+                                14f,
+                                Color.WHITE
+                            )
+
+                            addButton(userCard, "UPDATE WALLET", blue) {
+                                showEditWalletDialog(
+                                    userId,
+                                    name,
+                                    balance,
+                                    earnings
+                                )
+                            }
+                        }
+                }
+            }
+            .addOnFailureListener {
+                content.removeAllViews()
+                addText(
+                    content,
+                    "Unable to load users. Check Firestore Rules and internet.",
+                    14f,
+                    Color.RED
+                )
+            }
+
+        addButton(content, "BACK TO ADMIN PANEL", blue) {
+            showAdminPanel()
+        }
+    }
+
+    private fun showEditWalletDialog(
+        userId: String,
+        userName: String,
+        currentBalance: Double,
+        currentEarnings: Double
+    ) {
+        if (!isAdmin()) return
+
+        val layout = android.widget.LinearLayout(this)
+        layout.orientation = android.widget.LinearLayout.VERTICAL
+        layout.setPadding(35, 15, 35, 5)
+
+        val balanceInput = android.widget.EditText(this)
+        balanceInput.hint = "New wallet balance"
+        balanceInput.inputType =
+            android.text.InputType.TYPE_CLASS_NUMBER or
+            android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+        balanceInput.setText(currentBalance.toString())
+
+        val earningsInput = android.widget.EditText(this)
+        earningsInput.hint = "Total earnings"
+        earningsInput.inputType =
+            android.text.InputType.TYPE_CLASS_NUMBER or
+            android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+        earningsInput.setText(currentEarnings.toString())
+
+        layout.addView(balanceInput)
+        layout.addView(earningsInput)
+
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Update Wallet: $userName")
+            .setMessage("Enter the new balance and total earnings.")
+            .setView(layout)
+            .setNegativeButton("CANCEL", null)
+            .setPositiveButton("SAVE", null)
+            .create()
+            .also { dialog ->
+
+                dialog.setOnShowListener {
+                    dialog.getButton(
+                        android.app.AlertDialog.BUTTON_POSITIVE
+                    ).setOnClickListener {
+
+                        val newBalance =
+                            balanceInput.text.toString().toDoubleOrNull()
+                        val newEarnings =
+                            earningsInput.text.toString().toDoubleOrNull()
+
+                        if (
+                            newBalance == null ||
+                            newEarnings == null ||
+                            newBalance < 0 ||
+                            newEarnings < 0
+                        ) {
+                            android.widget.Toast.makeText(
+                                this,
+                                "Enter valid non-negative amounts.",
+                                android.widget.Toast.LENGTH_SHORT
+                            ).show()
+                            return@setOnClickListener
+                        }
+
+                        val walletData = hashMapOf(
+                            "balance" to newBalance,
+                            "totalEarnings" to newEarnings,
+                            "updatedAt" to
+                                com.google.firebase.firestore.FieldValue.serverTimestamp()
+                        )
+
+                        firestore.collection("wallets")
+                            .document(userId)
+                            .set(walletData)
+                            .addOnSuccessListener {
+                                android.widget.Toast.makeText(
+                                    this,
+                                    "Wallet updated successfully.",
+                                    android.widget.Toast.LENGTH_SHORT
+                                ).show()
+
+                                dialog.dismiss()
+                                showAdminUsers()
+                            }
+                            .addOnFailureListener {
+                                android.widget.Toast.makeText(
+                                    this,
+                                    "Wallet update failed.",
+                                    android.widget.Toast.LENGTH_LONG
+                                ).show()
+                            }
+                    }
+                }
+
+                dialog.show()
+            }
+    }
+        private fun showAdminWithdrawals() {
+        if (!isAdmin()) return
+
+        content.removeAllViews()
+
+        addText(content, "WITHDRAWAL REQUESTS", 23f, Color.WHITE)
+        addText(content, "Loading requests...", 14f, Color.LTGRAY)
+
+        firestore.collection("withdrawals")
+            .get()
+            .addOnSuccessListener { requests ->
+
+                content.removeAllViews()
+
+                addText(content, "WITHDRAWAL REQUESTS", 23f, Color.WHITE)
+                addText(content, "Total requests: ${requests.size()}", 14f, green)
+
+                if (requests.isEmpty) {
+                    addText(
+                        content,
+                        "No withdrawal requests found.",
+                        15f,
+                        Color.LTGRAY
+                    )
+                }
+
+                for (request in requests.documents) {
+
+                    val requestId = request.id
+                    val userId = request.getString("userId") ?: "Unknown"
+                    val method = request.getString("method") ?: "Unknown"
+                    val accountName =
+                        request.getString("accountName") ?: "Unknown"
+                    val accountNumber =
+                        request.getString("accountNumber") ?: "Unknown"
+                    val amount = request.getDouble("amount") ?: 0.0
+                    val status =
+                        request.getString("status") ?: "Pending"
+
+                    val requestCard =
+                        android.widget.LinearLayout(this)
+
+                    requestCard.orientation =
+                        android.widget.LinearLayout.VERTICAL
+
+                    requestCard.setPadding(18, 18, 18, 18)
+                    requestCard.setBackgroundColor(
+                        Color.rgb(17, 29, 57)
+                    )
+
+                    val params =
+                        android.widget.LinearLayout.LayoutParams(
+                            android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                            android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+                        )
+
+                    params.setMargins(0, 10, 0, 10)
+                    content.addView(requestCard, params)
+
+                    addText(
+                        requestCard,
+                        "Rs. ${"%.2f".format(amount)}",
+                        20f,
+                        green
+                    )
+
+                    addText(
+                        requestCard,
+                        "Payment Method: $method",
+                        14f,
+                        Color.WHITE
+                    )
+
+                    addText(
+                        requestCard,
+                        "Account Holder: $accountName",
+                        14f,
+                        Color.WHITE
+                    )
+
+                    addText(
+                        requestCard,
+                        "Account Number: $accountNumber",
+                        14f,
+                        Color.WHITE
+                    )
+
+                    addText(
+                        requestCard,
+                        "User ID: $userId",
+                        11f,
+                        Color.LTGRAY
+                    )
+
+                    addText(
+                        requestCard,
+                        "Status: $status",
+                        15f,
+                        if (status == "Approved") green
+                        else if (status == "Rejected") Color.RED
+                        else Color.YELLOW
+                    )
+
+                    if (status == "Pending") {
+
+                        addButton(requestCard, "APPROVE REQUEST", green) {
+                            reviewWithdrawal(
+                                requestId,
+                                "Approved"
+                            )
+                        }
+
+                        addButton(requestCard, "REJECT REQUEST", Color.RED) {
+                            reviewWithdrawal(
+                                requestId,
+                                "Rejected"
+                            )
+                        }
+                    }
+                }
+            }
+            .addOnFailureListener {
+                content.removeAllViews()
+
+                addText(
+                    content,
+                    "Unable to load withdrawal requests.",
+                    14f,
+                    Color.RED
+                )
+            }
+
+        addButton(content, "BACK TO ADMIN PANEL", blue) {
+            showAdminPanel()
+        }
+    }
+
+    private fun reviewWithdrawal(
+        requestId: String,
+        newStatus: String
+    ) {
+        if (!isAdmin()) return
+
+        if (newStatus != "Approved" && newStatus != "Rejected") {
+            return
+        }
+
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Confirm $newStatus")
+            .setMessage(
+                if (newStatus == "Approved") {
+                    "Are you sure you want to approve this withdrawal request?\n\nApproval only changes its status. It does NOT transfer money."
+                } else {
+                    "Are you sure you want to reject this withdrawal request?"
+                }
+            )
+            .setNegativeButton("CANCEL", null)
+            .setPositiveButton("CONFIRM") { _, _ ->
+
+                val updateData = hashMapOf(
+                    "status" to newStatus,
+                    "reviewedAt" to
+                        com.google.firebase.firestore.FieldValue.serverTimestamp()
+                )
+
+                firestore.collection("withdrawals")
+                    .document(requestId)
+                    .update(updateData as Map<String, Any>)
+                    .addOnSuccessListener {
+
+                        android.widget.Toast.makeText(
+                            this,
+                            "Request status updated. No payment was transferred.",
+                            android.widget.Toast.LENGTH_LONG
+                        ).show()
+
+                        showAdminWithdrawals()
+                    }
+                    .addOnFailureListener {
+
+                        android.widget.Toast.makeText(
+                            this,
+                            "Unable to update request. It may already have been reviewed.",
+                            android.widget.Toast.LENGTH_LONG
+                        ).show()
+                    }
+            }
+            .show()
     }
 }
