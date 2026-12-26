@@ -145,22 +145,22 @@ class InternetSpeedService : Service() {
             color = Color.WHITE
             textAlign = Paint.Align.CENTER
             typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
-            textSize = size * 0.52f
+            textSize = size * 0.60f
         }
         while (numberPaint.measureText(number) > size * 0.96f &&
-            numberPaint.textSize > size * 0.34f
+            numberPaint.textSize > size * 0.40f
         ) {
-            numberPaint.textSize -= size * 0.025f
+            numberPaint.textSize -= size * 0.02f
         }
 
         val unitPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
             textAlign = Paint.Align.CENTER
             typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
-            textSize = size * 0.25f
+            textSize = size * 0.31f
         }
         while (unitPaint.measureText(unit) > size * 0.96f &&
-            unitPaint.textSize > size * 0.17f
+            unitPaint.textSize > size * 0.22f
         ) {
             unitPaint.textSize -= size * 0.01f
         }
