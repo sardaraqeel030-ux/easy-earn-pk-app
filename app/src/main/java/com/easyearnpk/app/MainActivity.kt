@@ -232,7 +232,11 @@ class MainActivity : Activity() {
         addButton(page, "CONTINUE", green) {
             val value = name.text.toString().trim()
             if (value.isBlank()) notify("Please enter your name")
-            else { getSharedPreferences("life_os_profile", MODE_PRIVATE).edit().putString("name", value).apply(); showDashboard() }
+            else {
+                getSharedPreferences("life_os_profile", MODE_PRIVATE).edit().putString("name", value).putBoolean("welcome_notification_pending", true).apply()
+                deliverWelcomeNotification()
+                showDashboard()
+            }
         }
         addSpace(page, 12)
         addText(page, "No email • No password • No Google login", 12f, grey).gravity = Gravity.CENTER
@@ -442,6 +446,36 @@ class MainActivity : Activity() {
     private fun requestNotificationPermission() {
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 7101)
+    }
+
+    private fun deliverWelcomeNotification() {
+        val prefs = getSharedPreferences("life_os_profile", MODE_PRIVATE)
+        if (!prefs.getBoolean("welcome_notification_pending", false) ||
+            prefs.getBoolean("welcome_notification_sent", false)) return
+
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 7102)
+            return
+        }
+
+        DailyNotificationScheduler.showWelcome(this, savedName())
+        prefs.edit()
+            .putBoolean("welcome_notification_pending", false)
+            .putBoolean("welcome_notification_sent", true)
+            .apply()
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 7102 && grantResults.isNotEmpty() &&
+            grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            deliverWelcomeNotification()
+        }
     }
     private fun chooseReminderDateTime(onPicked: (Long) -> Unit) {
         val now = Calendar.getInstance()
