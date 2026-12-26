@@ -279,34 +279,6 @@ class MainActivity : Activity() {
 
         dashboardHome()
         startInternetSpeedMeterIfEnabled()
-        requestFloatingSpeedPermissionOnFirstOpen()
-    }
-
-    private fun requestFloatingSpeedPermissionOnFirstOpen() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
-            startFloatingSpeedService()
-            return
-        }
-        val prefs = getSharedPreferences("life_os_notifications", MODE_PRIVATE)
-        if (android.provider.Settings.canDrawOverlays(this)) {
-            if (prefs.getBoolean("floating_speed_meter", true)) startFloatingSpeedService()
-            return
-        }
-        if (!prefs.getBoolean("floating_speed_permission_requested", false)) {
-            prefs.edit()
-                .putBoolean("floating_speed_permission_requested", true)
-                .putBoolean("floating_speed_meter", true)
-                .apply()
-            notify("Life OS کو دوسری ایپس کے اوپر لائیو انٹرنیٹ اسپیڈ دکھانے کی اجازت دیں۔ اگلی اسکرین پر Allow کریں۔")
-            try {
-                startActivity(Intent(
-                    android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                    Uri.parse("package:$packageName")
-                ))
-            } catch (_: Exception) {
-                notify("Settings میں جا کر Life OS کے لیے Display over other apps اجازت آن کریں۔")
-            }
-        }
     }
 
     private fun startInternetSpeedMeterIfEnabled() {
@@ -322,19 +294,6 @@ class MainActivity : Activity() {
 
     private fun stopInternetSpeedMeter() {
         stopService(Intent(this, InternetSpeedService::class.java))
-    }
-
-    private fun startFloatingSpeedService() {
-        try {
-            val intent = Intent(this, FloatingSpeedService::class.java).setAction(FloatingSpeedService.ACTION_START)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent) else startService(intent)
-        } catch (_: Exception) {
-            notify("Floating speed meter شروع نہیں ہو سکا۔")
-        }
-    }
-
-    private fun floatingSpeedSwitchSafeReset() {
-        getSharedPreferences("life_os_notifications", MODE_PRIVATE).edit().putBoolean("floating_speed_meter", false).apply()
     }
 
     private inner class NavIconView(
@@ -615,12 +574,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         postWelcomeIfAllowed()
-        val prefs = getSharedPreferences("life_os_notifications", MODE_PRIVATE)
-        if (prefs.getBoolean("floating_speed_meter", true)) {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || android.provider.Settings.canDrawOverlays(this)) {
-                startFloatingSpeedService()
-            }
-        }
+
     }
 
     override fun onRequestPermissionsResult(
@@ -939,32 +893,6 @@ class MainActivity : Activity() {
         }
         content.addView(speedSwitch)
         addText(content, "Live download ↓ and upload ↑ speed appears in your phone notification bar. It measures total device network traffic.", 12f, grey)
-        val floatingSpeedSwitch = Switch(this).apply {
-            text = "Floating live speed (shows 31 KB/s on screen)"
-            setTextColor(white)
-            isChecked = getSharedPreferences("life_os_notifications", MODE_PRIVATE).getBoolean("floating_speed_meter", false)
-            setOnCheckedChangeListener { _, checked ->
-                val prefs = getSharedPreferences("life_os_notifications", MODE_PRIVATE)
-                prefs.edit().putBoolean("floating_speed_meter", checked).apply()
-                if (checked) {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !android.provider.Settings.canDrawOverlays(this@MainActivity)) {
-                        notify("Floating speed دکھانے کے لیے 'Display over other apps' کی اجازت دیں۔")
-                        try {
-                            startActivity(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
-                        } catch (_: Exception) {
-                            prefs.edit().putBoolean("floating_speed_meter", false).apply()
-                            floatingSpeedSwitchSafeReset()
-                        }
-                    } else {
-                        startFloatingSpeedService()
-                    }
-                } else {
-                    stopService(Intent(this@MainActivity, FloatingSpeedService::class.java))
-                }
-            }
-        }
-        content.addView(floatingSpeedSwitch)
-        addText(content, "Floating meter دوسری ایپس کے اوپر بھی صرف ڈاؤن لوڈ کی اصل لائیو رفتار دکھائے گا۔ اسے اسکرین پر انگلی سے گھسیٹ کر جگہ بدل سکتے ہیں۔", 12f, grey)
         val morningSwitch = Switch(this).apply {
             text = "Daily morning Islamic message"
             setTextColor(white)
