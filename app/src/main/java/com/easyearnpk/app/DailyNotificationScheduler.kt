@@ -134,8 +134,8 @@ object DailyNotificationScheduler {
         val title: String
         val body: String
         if (kind == "PRAYER") {
-            title = prayer + " کا وقت"
-            body = "نماز کی تیاری کریں۔ اللہ تعالیٰ آپ کی عبادت قبول فرمائے۔"
+            title = if (name.isBlank()) prayer + " کا وقت ہوگیا ہے" else "$name، $prayer کا وقت ہوگیا ہے"
+            body = if (name.isBlank()) "اب نماز ادا کر لیجیے۔ اللہ تعالیٰ آپ کی عبادت قبول فرمائے۔" else "$name، اب نماز ادا کر لیجیے۔ اللہ تعالیٰ آپ کی عبادت قبول فرمائے۔"
         } else {
             val today = Calendar.getInstance()
             val dateToken = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(today.time)
@@ -145,8 +145,8 @@ object DailyNotificationScheduler {
                 prefs.getString("eid_adha", "") -> Pair("عید الاضحیٰ مبارک 🐑", "اللہ تعالیٰ آپ کی قربانی اور نیک اعمال قبول فرمائے۔ عید کی خوشیاں دوسروں کے ساتھ بانٹیں۔")
                 else -> dailyMessage(today, name)
             }
-            title = message.first
-            body = message.second
+            title = if (name.isBlank()) message.first else "$name، " + message.first
+            body = if (name.isBlank()) message.second else "$name، " + message.second
         }
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.life_os_icon)
