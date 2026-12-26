@@ -55,7 +55,7 @@ object DailyNotificationScheduler {
     fun cityName(context: Context): String =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("city", "Karachi") ?: "Karachi"
 
-    fun setCity(context: Context, name: String) {
+    fun setEidDate(context: Context, key: String, month: Int, day: Int) {\n        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(key, String.format(Locale.US, "%02d-%02d", month + 1, day)).apply()\n        schedule(context)\n    }\n\n    fun funEidDate(context: Context, key: String): String =\n        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(key, "") ?: ""\n\n    fun setCity(context: Context, name: String) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("city", name).apply()
         schedule(context)
     }
@@ -129,7 +129,7 @@ object DailyNotificationScheduler {
             title = prayer + " کا وقت"
             body = "نماز کی تیاری کریں۔ اللہ تعالیٰ آپ کی عبادت قبول فرمائے۔"
         } else {
-            val message = dailyMessage(Calendar.getInstance(), name)
+            val today = Calendar.getInstance()\n            val dateToken = String.format(Locale.US, "%02d-%02d", today.get(Calendar.MONTH) + 1, today.get(Calendar.DAY_OF_MONTH))\n            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)\n            val message = when (dateToken) {\n                prefs.getString("eid_fitr", "") -> Pair("عید الفطر مبارک 🌙", "اللہ تعالیٰ آپ کی عبادات، روزوں اور نیکیوں کو قبول فرمائے۔ اپنے گھر والوں اور ضرورت مندوں کو خوشیوں میں شامل کریں۔")\n                prefs.getString("eid_adha", "") -> Pair("عید الاضحیٰ مبارک 🐑", "اللہ تعالیٰ آپ کی قربانی اور نیک اعمال قبول فرمائے۔ عید کی خوشیاں دوسروں کے ساتھ بانٹیں۔")\n                else -> dailyMessage(today, name)\n            }
             title = message.first
             body = message.second
         }
