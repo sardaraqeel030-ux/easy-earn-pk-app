@@ -348,8 +348,9 @@ class MainActivity : Activity() {
             "Home" -> "⌂"
             "Tasks" -> "✓"
             "Calendar" -> "▦"
-            "AI" -> "✦"
-            else -> "●"
+            "Prayer" -> "☾"
+            "Profile" -> "●"
+            else -> "•"
         }
         val item = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -449,7 +450,8 @@ class MainActivity : Activity() {
                 card(content, item.optString("title"), item.optString("category") + "  •  " + date + if (item.optBoolean("yearly")) "  •  Every year" else "", blue)
             }
         }
-        addButton(content, "VIEW ALL TASKS & EVENTS", blue) { showTasks() }
+        addButton(content, "VIEW TASKS", blue) { showTasks() }
+        addButton(content, "VIEW EVENTS & BIRTHDAYS", green) { showCalendar() }
 
         addSpace(content, 12)
         addText(content, "YOUR SPACE", 12f, green, true)
@@ -660,6 +662,30 @@ class MainActivity : Activity() {
         for (i in data.length()-1 downTo 0) {
             val item = data.optJSONObject(i) ?: continue
             card(content, item.optString("title"), item.optString("body"), blue)
+            addButton(content, "EDIT NOTE", green) {
+                val editor = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(18), dp(8), dp(18), dp(4))
+                }
+                val editTitle = input("Note title").apply { setText(item.optString("title")) }
+                val editBody = input("Note text").apply {
+                    setText(item.optString("body"))
+                    minLines = 4
+                    gravity = Gravity.TOP
+                    layoutParams = LinearLayout.LayoutParams(-1, dp(140)).apply { setMargins(0, dp(8), 0, dp(8)) }
+                }
+                editor.addView(editTitle); editor.addView(editBody)
+                AlertDialog.Builder(this).setTitle("Edit note").setView(editor)
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("SAVE") { _, _ ->
+                        val newTitle = editTitle.text.toString().trim()
+                        val newBody = editBody.text.toString().trim()
+                        if (newTitle.isNotBlank() && newBody.isNotBlank()) {
+                            item.put("title", newTitle).put("body", newBody).put("updated", System.currentTimeMillis())
+                            data.put(i, item); saveToolArray("notes", data); showNotes()
+                        } else notify("Title and note cannot be empty")
+                    }.show()
+            }
             addButton(content, "DELETE NOTE", Color.RED) {
                 val updated = JSONArray()
                 for (j in 0 until data.length()) if (j != i) updated.put(data.getJSONObject(j))
