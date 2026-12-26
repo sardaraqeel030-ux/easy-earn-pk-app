@@ -850,10 +850,11 @@ class MainActivity : Activity() {
         addButton(content, "RESET PROFILE", Color.RED) { getSharedPreferences("life_os_profile", MODE_PRIVATE).edit().clear().apply(); showLogin() }
     }
     private fun shareInvite() {
-        val message = "Join me on Life OS! Explore the app and its features."
+        val downloadUrl = "https://github.com/sardaraqeel030-ux/easy-earn-pk-app/releases/latest/download/Life-OS.apk"
+        val message = "Join me on Life OS!\n\nDownload the app here:\n$downloadUrl\n\nInstall Life OS and explore its features."
         val sendIntent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Life OS")
+            putExtra(Intent.EXTRA_SUBJECT, "Download Life OS")
             putExtra(Intent.EXTRA_TEXT, message)
         }
         startActivity(Intent.createChooser(sendIntent, "Invite a friend"))
